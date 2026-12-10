@@ -2,7 +2,9 @@
    ・vis 'hexagram': 立てた卦の6本の線(本卦と、変わる爻があれば之卦)。変わる爻に印(老陽は丸・老陰はバツ)。立て方の記録も添える。
    ・vis 'origin': 読む経文の原文(卦辞・爻辞・用九・用六)。主に読む文には印を付ける。
    ・文は ctx.t で引いたものを ctx.esc で包む。style 属性は使わない(CSP)。色と大きさは css/m_iching.css。
-   ・線は下の爻から順に現れる(CSS の opacity だけ。動きを減らす設定の端末では動かさない)。JS の動き(mount)は無い。
+   ・線は下の爻から順に現れる(CSS の opacity だけ。動きを減らす設定の端末では動かさない)。
+   ・音(mount・ctx.S): いま立てたばかりの卦のときだけ、線が現れるのに合わせて筮竹(または硬貨)の音を6つ、最後に結果の音。
+     そのときは true を返す(結果の画面は二重に鳴らさない)。動きを減らす設定のときは線の音を鳴らさない(結果の画面が結果の音を鳴らす)。
    ・古い WebView(Chrome 51 程度)でも動くように、var と function だけで書く。 */
 (function (root, factory) {
   var m = factory();
@@ -112,5 +114,22 @@
     return '';
   }
 
-  return { html: html };
+  /* 線が現れる時(css/m_iching.css の ic-d1〜ic-d6 と同じ。秒) */
+  var LINE_AT = [0.05, 0.17, 0.29, 0.41, 0.53, 0.65];
+  var seen = {};
+  function mount(el, vis, result, ctx) {
+    var S = ctx && ctx.S, d = result && result.data;
+    if (vis !== 'hexagram' || !S || !S.play || !d || !d.benLines) return false;
+    var key = String(result.at);
+    var fresh = result.at && (Date.now() - result.at) < 8000;
+    var reduced = false;
+    try { reduced = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { reduced = false; }
+    if (!fresh || reduced || seen[key]) return false;
+    seen[key] = true;
+    for (var i = 0; i < LINE_AT.length; i++) S.play(d.how === 'coins' ? 'coin' : 'yarrow', LINE_AT[i]);
+    S.play('reveal', 1.25);
+    return true;
+  }
+
+  return { html: html, mount: mount };
 });

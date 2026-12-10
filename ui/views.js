@@ -5,7 +5,7 @@
   'use strict';
   var A = window.FukugoApp, I = window.FukugoI18n, Store = window.FukugoStore, H = window.FukugoHistory, Prof = window.FukugoProfile;
   var Period = window.FukugoPeriod, Files = window.FukugoFiles, Place = window.FukugoPlace, Astro = window.FukugoAstro, K = window.FukugoKoyomi;
-  var Sky = window.FukugoSky, O = window.FukugoOrnaments;
+  var Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
   var t = I.t, esc = A.esc, $ = A.$, on = A.on, panel = A.panel;
   var DAY = 86400000;
 
@@ -217,12 +217,21 @@
       list.forEach(function (o) { h += '<button type="button" class="chip' + (s[key] === o.v ? ' on' : '') + '" data-v="' + esc(JSON.stringify(o.v)) + '"' + (o.off ? ' disabled' : '') + '>' + esc(o.label) + '</button>'; });
       return h + '</div>';
     }
+    /* 音量のつまみ(0〜100・5ずつ) */
+    function vol(key, idf, label) {
+      var v = s[key], pct = t('ui.volPct', { n: v });
+      return '<div class="field vol"><label for="' + idf + '">' + esc(label) + '</label><div class="vol-row">' +
+        '<input class="vol-in" id="' + idf + '" type="range" min="0" max="100" step="5" value="' + esc(v) + '" data-key="' + key + '" aria-valuetext="' + esc(pct) + '">' +
+        '<output class="vol-v" id="' + idf + 'V" for="' + idf + '">' + esc(pct) + '</output></div></div>';
+    }
     var langs = I.LANGS.map(function (l) { var ready = A.READY.indexOf(l.code) >= 0; return { v: l.code, label: l.name + (ready ? '' : ' ' + t('ui.notReady')), off: !ready }; });
     var curLang = s.lang || I.lang();
     s.lang = curLang;
     var body =
       '<div class="field"><span class="flabel">' + esc(t('ui.sLang')) + '</span>' + opts('lang', langs) + '<p class="note">' + esc(t('ui.sLangNote')) + '</p></div>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.sLength')) + '</span>' + opts('length', [{ v: 'brief', label: t('ui.lenBrief') }, { v: 'points', label: t('ui.lenPoints') }, { v: 'full', label: t('ui.lenFull') }]) + '</div>' +
+      '<h3 class="sub-h">' + esc(t('ui.sSound')) + '</h3>' +
+      vol('musicVol', 'sMusicVol', t('ui.sMusic')) + vol('sfxVol', 'sSfxVol', t('ui.sSfx')) + '<p class="note">' + esc(t('ui.sSoundNote')) + '</p>' +
       '<h3 class="sub-h">' + esc(t('ui.m_tarot')) + '</h3>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.sReversed')) + '</span>' + opts('tarotReversed', [{ v: true, label: t('ui.use') }, { v: false, label: t('ui.notUse') }]) + '</div>' +
       '<h3 class="sub-h">' + esc(t('ui.m_astrology')) + '</h3>' +
@@ -246,6 +255,17 @@
         c.classList.add('on');
         if (key === 'lang' && v !== I.lang()) A.start();
         else A.toast(t('ui.saved'));
+      });
+    });
+    /* 動かしている間は音だけ変え、指を離したら保存する。効果音は新しい大きさで一つ鳴らす */
+    A.all(main, '.vol-in').forEach(function (el) {
+      var key = el.getAttribute('data-key'), kind = key === 'musicVol' ? 'music' : 'sfx';
+      function show() { var pct = t('ui.volPct', { n: el.value }); $(el.id + 'V').textContent = pct; el.setAttribute('aria-valuetext', pct); }
+      on(el, 'input', function () { show(); if (Snd) Snd.setVolume(kind, +el.value, false); });   // 動かしている途中は大きさだけ(音楽を鳴らし始めるのは指を離したとき)
+      on(el, 'change', function () {
+        show();
+        Store.setSetting(key, +el.value);
+        if (Snd) { Snd.setVolume(kind, +el.value); if (kind === 'sfx') Snd.play('select'); }
       });
     });
     on($('guideBtn'), 'click', function () { A.guide(true); });

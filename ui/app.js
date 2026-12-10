@@ -5,8 +5,8 @@
    ・古い WebView(Chrome 51 程度)でも動くように、?. ?? や flat は使わない。インラインの style 属性も使わない。 */
 (function () {
   'use strict';
-  var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments;
-  var VERSION = '0.1.0';
+  var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
+  var VERSION = '0.2.0';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
   /* 文がそろっている言語(第1段は日本語だけ。第3段で英語、第4段で残りの10言語) */
@@ -77,6 +77,14 @@
     var main = $('main');
     var isHome = !views[r.name] || r.name === 'home';
     $('backBtn').className = 'nav-btn back' + (isHome ? ' hidden' : '');
+    /* 音楽の雰囲気(占いの画面と、その結果の画面は、その占いの雰囲気) */
+    if (Snd) {
+      if (Snd.hush) Snd.hush();   // 前の画面で遅らせて鳴らす予定だった効果音を止める
+      var sid = null;
+      if (r.name === 'm') sid = r.args[0];
+      else if (r.name === 'r') { var it = window.FukugoHistory ? window.FukugoHistory.get(r.args[0]) : null; sid = it ? it.kind : null; }
+      Snd.scene(sid);
+    }
     main.innerHTML = '<p class="loading">' + esc(t('ui.loading')) + '</p>';
     Promise.resolve().then(function () { return v(main, r.args, function () { return seq === routeSeq; }); }).then(function () {
       if (seq !== routeSeq) return;
@@ -153,6 +161,7 @@
     return code;
   }
   function start() {
+    if (Snd) Snd.configure(Store.settings());
     var code = pickLang();
     return I.use(code, ['ui', 'koyomi']).then(function () {
       document.documentElement.lang = I.lang();

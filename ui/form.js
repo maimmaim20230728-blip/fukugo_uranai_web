@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var A = window.FukugoApp, I = window.FukugoI18n, Store = window.FukugoStore, H = window.FukugoHistory, Prof = window.FukugoProfile;
-  var Period = window.FukugoPeriod, Reading = window.FukugoReading, R = window.FukugoRandom, O = window.FukugoOrnaments;
+  var Period = window.FukugoPeriod, Reading = window.FukugoReading, R = window.FukugoRandom, O = window.FukugoOrnaments, Snd = window.FukugoSound;
   var t = I.t, esc = A.esc, $ = A.$, on = A.on, panel = A.panel;
   var LAST = 'lastInput.v1';
 
@@ -186,11 +186,13 @@
       else input[f.id] = v;
       if (f.type === 'blood' || f.type === 'blood2') input[f.id] = v;
     });
-    if (err) { $('fErr').textContent = err; return; }
+    if (err) { $('fErr').textContent = err; if (Snd) Snd.play('nope'); return; }
     var pf = null;
     fields.forEach(function (f) { if (f.type === 'period') pf = vals[f.id]; });
-    try { if (pf) period = periodOf(pf, profile); } catch (e) { $('fErr').textContent = t('ui.errRange'); return; }
+    try { if (pf) period = periodOf(pf, profile); } catch (e) { $('fErr').textContent = t('ui.errRange'); if (Snd) Snd.play('nope'); return; }
     saveLast(id, mode, vals);
+    /* 占う音。カードや筮竹を使う占いは、結果の画面で混ぜる・めくる・線の音を鳴らすので、ここは軽く */
+    if (Snd) Snd.play(eng.draws ? 'tap' : 'run');
     $('runBtn').disabled = true;
     var ctx = ctxOf(period);
     Promise.resolve().then(function () { return eng.run(mode, input, ctx); }).then(function (result) {

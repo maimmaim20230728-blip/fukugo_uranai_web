@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   var A = window.FukugoApp, I = window.FukugoI18n, Store = window.FukugoStore, H = window.FukugoHistory;
-  var Reading = window.FukugoReading, O = window.FukugoOrnaments, Sky = window.FukugoSky;
+  var Reading = window.FukugoReading, O = window.FukugoOrnaments, Sky = window.FukugoSky, Snd = window.FukugoSound;
+  var revealed = {};   // 結果の音は、1つの結果につき1回だけ(いま占ったばかりのときだけ)
   var t = I.t, esc = A.esc, $ = A.$, on = A.on, panel = A.panel;
 
   /* 期間の単位の呼び名(帯の名前「追い風の日」などに使う) */
@@ -94,7 +95,7 @@
     return s + '</svg>';
   }
 
-  function drawCtx(result) { return { t: t, esc: esc, I: I, settings: Store.settings(), Sky: Sky, O: O, A: A, result: result }; }
+  function drawCtx(result) { return { t: t, esc: esc, I: I, settings: Store.settings(), Sky: Sky, O: O, A: A, S: Snd, result: result }; }
   function visHtml(method, vis, result) {
     var D = window.FukugoDraw && window.FukugoDraw[method];
     if (!D || !D.html) return '';
@@ -110,6 +111,8 @@
     var item = H.get(args[0]);
     if (!item) { main.innerHTML = panel('', t('ui.notFoundHeading'), '<p>' + esc(t('ui.notFoundBody')) + '</p>'); return; }
     var id = item.kind, res = item.result, eng = A.engine(id);
+    var fresh = !!(res && res.at && (Date.now() - res.at) < 8000 && !revealed[item.id]);
+    revealed[item.id] = true;
     return I.need([id]).then(function () {
       if (!alive()) return;
       function render() {
@@ -170,8 +173,11 @@
         A.all(main, '.len').forEach(function (b) {
           on(b, 'click', function () { Store.setSetting('length', b.getAttribute('data-len')); render(); });
         });
-        var D = window.FukugoDraw && window.FukugoDraw[id];
-        if (D && D.mount) A.all(main, '.vis').forEach(function (el) { try { D.mount(el, el.getAttribute('data-vis'), res, drawCtx(res)); } catch (e) { if (window.console) console.error(e); } });
+        var D = window.FukugoDraw && window.FukugoDraw[id], own = false;
+        if (D && D.mount) A.all(main, '.vis').forEach(function (el) { try { if (D.mount(el, el.getAttribute('data-vis'), res, drawCtx(res)) === true) own = true; } catch (e) { if (window.console) console.error(e); } });
+        /* いま占ったばかりの結果には、結果の音(混ぜる・めくる・線の音を自分で鳴らす絵の部品のときは、その部品が最後に鳴らす) */
+        if (fresh && Snd && !own) Snd.play('reveal', 0.2);
+        fresh = false;
       }
       render();
     });

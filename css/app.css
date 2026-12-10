@@ -153,3 +153,13 @@ a.btn { display: table; }
 }
 .toast.show { opacity: 1; -webkit-transform: translate(-50%, 0); transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .toast, .emblem-in { -webkit-transition: none; transition: none; } }
+
+/* 音量のつまみ(設定)。指で動かしやすいよう、つまみは大きめ。古い WebView でも出るように -webkit- の形も書く */
+.vol-row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
+.vol-in { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; height: 36px; margin: 0 12px 0 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.vol-in:focus { outline: 2px solid var(--gold-soft); outline-offset: 2px; border-radius: 8px; }
+.vol-in::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--gold-deep), var(--gold)); border: 1px solid rgba(217, 183, 108, 0.45); }
+.vol-in::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--gold-soft), var(--gold) 60%, var(--gold-deep)); border: 2px solid var(--night-0); box-shadow: 0 0 10px var(--gold-glow); }
+.vol-in::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--gold-deep), var(--gold)); border: 1px solid rgba(217, 183, 108, 0.45); }
+.vol-in::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); border: 2px solid var(--night-0); box-shadow: 0 0 10px var(--gold-glow); }
+.vol-v { min-width: 3.4em; text-align: right; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }

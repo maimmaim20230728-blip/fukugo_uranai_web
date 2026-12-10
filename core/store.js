@@ -53,6 +53,8 @@
     ziMode: 'switch23',         // 子の刻: switch23(23時で日を替える)/ midnight(0時で替える)
     solarTime: false,           // 真太陽時で四柱を出す
     kyuji: false,               // 姓名判断を旧字体で数える
+    musicVol: 30,               // 音楽の音量(0〜100。0 は鳴らさない)
+    sfxVol: 30,                 // 効果音の音量(0〜100。0 は鳴らさない)
     guideSeen: false
   };
   function settings() {

@@ -4,6 +4,7 @@
      逆位置は絵を180度回す。カードの下か、図の下の一覧に、位置の名前とカードの名前と向きを出す。
    ・vis 'card:<i>': 位置ごとのまとまりの中の小さな1枚(じっくり読むときだけ。要点のときは図に全部あるので出さない)。
    ・設定で逆位置を使わないとき(data.reversedOn が false)は、向きの言葉(正位置)を出さない(名前・一覧・読み上げの名前のどれにも)。逆位置の札が1枚でもあるときは、全部の札に向きを出す。
+   ・音(ctx.S): 混ぜる音、1枚ごとのめくる音、最後に結果の音。めくる動きをしたときだけ mount が true を返す(結果の画面は二重に鳴らさない)。
    ・動き(mount): いま引いたばかりのときだけ、伏せたカードを順にめくる。履歴から開き直したときと、
      端末の「動きを減らす」設定のときは、めくらない(最初から表)。めくったカードを押すと、そのカードの読みへ移る(じっくり読むとき)。
    ・ケルト十字の並べ方は Waite の図に合わせる。図では「自分を表すカード」が左を向くので、6(これの前)は左、5(これの後ろ)は右。
@@ -144,19 +145,22 @@
     var target = list[idx];
     if (!target || !target.scrollIntoView) return;
     try { target.scrollIntoView(reduced() ? true : { behavior: 'smooth', block: 'start' }); } catch (e) { target.scrollIntoView(true); }
+    return true;
   }
 
   function mount(el, vis, result, ctx) {
     if (vis !== 'spread' || !el || !el.querySelectorAll) return;
     var fig = el.querySelector('.tr-fig'), cards = el.querySelectorAll('.tr-card'), i;
     if (!fig || !cards.length) return;
+    var S = ctx && ctx.S;
+    function snd(name, delay) { if (S && S.play) S.play(name, delay); }
     for (i = 0; i < cards.length; i++) {
       (function (c) {
         var b = c.querySelector('.tr-btn');
         if (!b) return;
         b.addEventListener('click', function () {
-          if (!/(^|\s)open(\s|$)/.test(c.className)) { c.className += ' open'; return; }
-          jump(el, result, +c.getAttribute('data-i'));
+          if (!/(^|\s)open(\s|$)/.test(c.className)) { c.className += ' open'; snd('flip'); return; }
+          if (jump(el, result, +c.getAttribute('data-i'))) snd('page');
         });
       })(cards[i]);
     }
@@ -166,14 +170,23 @@
     seen[key] = true;
     for (i = 0; i < cards.length; i++) cards[i].className = cards[i].className.replace(/(^|\s)open(?=\s|$)/g, '');
     fig.className += ' tr-shuffle';
+    snd('shuffle');
+    /* 画面を移ったり読む長さを変えたりして、この絵が画面から外れたら、残りのめくる音と結果の音は鳴らさない */
+    function shown() { var d = fig.ownerDocument; return !(d && d.body && d.body.contains) || d.body.contains(fig); }   // 調べられないところ(試験の疑似の画面)では、あるとみなす
     setTimeout(function () {
+      if (!shown()) return;
       fig.className = fig.className.replace(' tr-shuffle', '');
       for (var k = 0; k < cards.length; k++) {
         (function (c, n) {
-          setTimeout(function () { if (!/(^|\s)open(\s|$)/.test(c.className)) c.className += ' open'; }, FLIP_FIRST + n * FLIP_STEP);
+          setTimeout(function () {
+            if (!shown()) return;
+            if (!/(^|\s)open(\s|$)/.test(c.className)) { c.className += ' open'; snd('flip'); }
+            if (n === cards.length - 1) snd('reveal', 0.5);
+          }, FLIP_FIRST + n * FLIP_STEP);
         })(cards[k], k);
       }
     }, SHUFFLE_MS);
+    return true;
   }
 
   return { html: html, mount: mount };
