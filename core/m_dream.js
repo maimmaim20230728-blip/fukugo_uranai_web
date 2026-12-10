@@ -271,10 +271,11 @@
     for (i = 0; i < words.length; i++) {
       var fg = feelOf(words[i]);
       if (fg) { data.feel.push({ q: words[i], g: fg }); if (feels.indexOf(fg) < 0) feels.push(fg); }
+      /* 印象の言葉は、印象としてだけ読む(0.5.2)。辞書にもある言葉(怖い→恐怖 など)でも、その語の読みは出さない
+         (同じ気持ちの段落が「夢の印象」と「言葉」で2回続いて、くどくなるため) */
+      if (fg) { data.words.push({ q: words[i], id: null, feel: fg, dup: false }); continue; }
       var r = lookupIn(index, words[i]);
-      if (fg && r.level !== 'exact') { data.words.push({ q: words[i], id: null, feel: fg, dup: false }); continue; }   // 辞書にちょうど無い印象の言葉は、印象としてだけ読む
       var item = { q: words[i], id: r.id, head: r.head, level: r.level, cat: null, th: null, tone: null, alts: r.alts, cands: r.cands, dup: false };
-      if (fg) item.feel = fg;   // 辞書にもある印象の言葉(怖い→恐怖 など)。その語の読みも出す
       if (r.id) {
         var row = T.w[r.id];
         item.cat = T.cats[row[0]]; item.th = T.ths[row[1]]; item.tone = row[2];
