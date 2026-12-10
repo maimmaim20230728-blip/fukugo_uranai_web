@@ -144,7 +144,9 @@
 .tr-many-s .tr-slot { width: 25%; max-width: 112px; padding: 0 4px; }
 .tr-many-s .tr-cap { font-size: 12px; }
 .tr-many-s .tr-cap-pos { font-size: 12px; letter-spacing: 0.02em; }
-.tr-many .tr-cap-pos { word-break: break-all; }
+.tr-many .tr-cap-pos { letter-spacing: 0.02em; }
+.tr-ph { display: inline-block; }
+.tr-qno { display: block; font-family: var(--sans); font-size: 11px; letter-spacing: 0.04em; color: var(--text-dim); }
 /* 問いの欄・確かめのカード・直す画面 */
 .ask-q { min-height: 112px; resize: vertical; line-height: 1.6; }
 .ask-count { margin: 2px 0 0; text-align: right; font-size: 12px; color: var(--text-dim); }

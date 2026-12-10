@@ -329,6 +329,8 @@
       if (cc.ctx === 'path' || cc.ctx === 'do' || cc.ctx === 'not' || role === 'month') ps.forEach(function (x) { x.nb = true; });
       var hd = headOf(pp), pb = B('pos' + (i + 1), hd.h, ps, 'card:' + i, hd.hv);
       if (cc.q) pb.hq = { k: K('qtarot', 'lab.q_no'), v: { n: cc.q } };   // 見出しの前の「問い2」
+      /* 道に問いの中の呼び名(A・山田さん・A社)があるときは、見出しを「A: この道で育ちやすいもの」に(名前は見出しだけに出し、文には入れない) */
+      if (cc.ctx === 'path' && cc.name) { pb.hn = cc.name; pb.h = K('qtarot', 'lab.h_' + role); pb.hv = null; }
       blocks.push(pb);
     }
     var end = [];

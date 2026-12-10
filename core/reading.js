@@ -132,11 +132,11 @@
       if (bl.all) {
         var got = [];
         for (var a = 0; a < bl.p.length; a++) { var x = bl.p[a]; if (!used[x.k] && !NO_SHORT.test(x.k) && !x.nb) { used[x.k] = true; got.push(shortOf(x)); } }
-        if (got.length) { outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, vis: bl.vis || null, lines: got }); continue; }
+        if (got.length) { outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, hn: bl.hn || null, vis: bl.vis || null, lines: got }); continue; }
       }
       for (var j = 0; j < bl.p.length; j++) if (!used[bl.p[j].k] && !NO_SHORT.test(bl.p[j].k) && (!top || (bl.p[j].w || 0) > (top.w || 0))) top = bl.p[j];
-      if (top) { used[top.k] = true; outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, vis: bl.vis || null, lines: [shortOf(top)] }); }
-      else if (bl.vis) outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, vis: bl.vis, lines: [] });
+      if (top) { used[top.k] = true; outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, hn: bl.hn || null, vis: bl.vis || null, lines: [shortOf(top)] }); }
+      else if (bl.vis) outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, hn: bl.hn || null, vis: bl.vis, lines: [] });
     }
     return { length: 'points', score: score, best: best, themes: byTh, blocks: outBlocks };
   }

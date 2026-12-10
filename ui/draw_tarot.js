@@ -32,27 +32,34 @@
 
   /* 問いを書いて占うの位置の短い名前(名前は文でなく、ここに出す) */
   function askPos(c, T) {
-    var base = askPos0(c, T);
+    var base = askParts(c, T).join(' ');
     return c.q ? T.t('qtarot.lab.q_no', { n: c.q }) + ' ' + base : base;   // 問いが2つ以上のときは、どの問いの札か
   }
-  function askPos0(c, T) {
+  /* 図の下に出す形: 「問い2」は小さく別の行に、残りは言葉のまとまりごとに折り返す(言葉の途中で折れないように) */
+  function askPosHtml(c, T) {
+    var parts = askParts(c, T), s = c.q ? '<span class="tr-qno">' + T.esc(T.t('qtarot.lab.q_no', { n: c.q })) + '</span>' : '';
+    for (var i = 0; i < parts.length; i++) s += (i ? ' ' : '') + '<span class="tr-ph">' + T.esc(parts[i]) + '</span>';
+    return s;
+  }
+  function askParts(c, T) {
     var P = 'qtarot.lab.', role = c.role || 'air', a = [];
     if (role === 'month') {
-      if (c.season) return T.t(P + 'season_' + c.season);
-      if (c.wd != null) return T.t(P + 'h_wd_' + c.wd);
-      return T.t(P + 'h_month', { y: c.y, m: c.m });
+      if (c.season) return [T.t(P + 'season_' + c.season)];
+      if (c.wd != null) return [T.t(P + 'h_wd_' + c.wd)];
+      return [T.t(P + 'h_month', { y: c.y, m: c.m })];
     }
-    if (role === 'air' && c.ctx === 'thread') return T.t(P + 'p_thread');
-    if ((role === 'near' || role === 'far') && c.ctx === 'when') return T.t(P + 'p_when_' + role);
+    if (role === 'air' && c.ctx === 'thread') return [T.t(P + 'p_thread')];
+    if ((role === 'near' || role === 'far') && c.ctx === 'when') return [T.t(P + 'p_when_' + role)];
     if (c.ctx === 'path') a.push(c.name ? c.name : T.t(P + 'path_no', { n: (c.path || 0) + 1 }));
     else if (c.ctx === 'do' || c.ctx === 'not') a.push(T.t(P + 'p_' + c.ctx));
     else if (c.ctx === 'cond' && role !== 'advice') a.push(T.t(P + 'p_cond'));
     a.push(T.t(P + 'p_' + role));
-    return a.join(' ');
+    return a;
   }
   function names(c, d, T) {
     return {
       pos: d.spread === 'ask' ? askPos(c, T) : T.t('tarot.lab.pos.' + (d.spread === 'choice' && d.ways > 2 ? 'choice' + d.ways : d.spread) + '.' + c.pos),
+      posHtml: d.spread === 'ask' ? askPosHtml(c, T) : null,
       name: T.t('tarot.lab.' + c.id),
       dir: d.reversedOn === false ? '' : T.t('tarot.lab.' + (c.rev ? 'rev' : 'up'))
     };
@@ -75,7 +82,7 @@
   function slot(c, d, T, cls) {
     var n = names(c, d, T);
     return '<div class="tr-slot' + (cls ? ' ' + cls : '') + '">' + card(c, d, T, false) +
-      '<div class="tr-cap"><span class="tr-cap-pos">' + T.esc(n.pos) + '</span>' +
+      '<div class="tr-cap"><span class="tr-cap-pos">' + (n.posHtml || T.esc(n.pos)) + '</span>' +
       '<span class="tr-cap-name">' + T.esc(n.name) + '</span>' +
       (n.dir ? '<span class="tr-cap-dir">' + T.esc(n.dir) + '</span>' : '') + '</div></div>';
   }

@@ -1,8 +1,8 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
-   ・アプリのファイル 167 個(15.10 MB)を端末に置き、2回目からは通信なしで動く。
+   ・アプリのファイル 167 個(15.11 MB)を端末に置き、2回目からは通信なしで動く。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。 */
 'use strict';
-var CACHE = 'fukugo-0.4.0-87b9da48b5';
+var CACHE = 'fukugo-0.4.1-3c11aff7c0';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",

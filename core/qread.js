@@ -138,6 +138,34 @@
       while ((m = LETTER.exec(s))) if (names.indexOf(m[2]) < 0) names.push(m[2]);
       if (names.length < 2) names = [];
     }
+    // 「ABCの3プラン」「A B C D」のように続けて書いた記号(アルファベット順に2〜6つ)
+    if (!names.length && /どれ|どちら|どっち|どの|選|のうち|から/.test(s)) {
+      var cl = /(^|[^A-Za-z])([A-Z]{2,6})(?![A-Za-z])/.exec(s);
+      if (cl) {
+        var okc = true;
+        for (var ci = 1; ci < cl[2].length; ci++) if (cl[2].charCodeAt(ci) !== cl[2].charCodeAt(ci - 1) + 1) okc = false;
+        if (okc) names = cl[2].split('');
+      }
+    }
+    // 「プランは1〜6」「第1志望から第7志望」「1〜5番」(番号の範囲。月・日・時・人数などの範囲は除く)
+    if (!names.length && /(プラン|案|コース|志望|番号|番|位|候補|パターン|タイプ|ランク|段階|班|組|号)/.test(s)) {
+      var nr = /第?([0-9]{1,2})(?:プラン|案|コース|志望|番|位|候補|パターン|号|班|組|番目|つ|個)?\s*(?:\u301C|から)\s*第?([0-9]{1,2})/.exec(s);
+      if (nr && !/^\s*(月|日|時|年|歳|分|万|円|%|週|回|か月|ヶ月|カ月|kg|キロ|人|名|割)/.test(s.slice(nr.index + nr[0].length)) && +nr[2] > +nr[1] && +nr[2] - +nr[1] < 12) {
+        for (var nk = +nr[1]; nk <= +nr[2]; nk++) names.push(String(nk));
+      }
+    }
+    // 「ブログ・動画編集・せどり」(中黒で並べた候補。選ぶ手がかりがあるときだけ)
+    if (!names.length && /どれ|どの|どこ|どっち|どちら|いつ|一番|いちばん|中で|うち|迷|選|候補|優先|から(始|やる|やっ)/.test(s)) {
+      var ng = /([^\s、,。?・]{1,14}(?:・[^\s、,。?・]{1,14}){1,8})/.exec(s);
+      if (ng && !/^[A-Za-z]$/.test(ng[1].charAt(0) + '') ) {
+        var gp = ng[1].split('・').map(function (x, gi, ga) {
+          if (gi === 0) { var f0 = x.replace(/^.*[はがをにでと](?=.)/, ''); return f0; }
+          if (gi === ga.length - 1) { var l0 = x.replace(/(のうち|の中|のなか|のどれ|のどこ|のどちら|のどっち|のいつ|から|で|が|は|を|に|の).*$/, ''); return l0 || x; }
+          return x;
+        }).filter(function (x) { return x; });
+        if (gp.length >= 2 && gp.length <= 12) names = gp;
+      }
+    }
     var cn = (s.match(/\u3008\d+\u3009/g) || []).length;
     var cr = /\u3008(\d+)\u3009\s*(?:から|\u301C)\s*\u3008(\d+)\u3009/.exec(s);
     if (!names.length && cr && +cr[2] > +cr[1] && +cr[2] - +cr[1] < 12) { for (var q0 = +cr[1]; q0 <= +cr[2]; q0++) names.push(String(q0)); }
@@ -171,6 +199,8 @@
         /([^\s、,か。]{1,10})か[、,]?([^\s、,か。]{1,10})か[、,]?(?:で)?(?:どちら|どっち|どれ)/.exec(s) ||
         /([^\s、,と]{1,12})と([^\s、,と]{1,12})(?:で|の間で|のどちらで)(?:迷|まよ|悩|なや)/.exec(s) ||
         /([^\s、,か。]{1,10})か[、,]?([^\s、,か。]{1,10})か(?:で|、|,)?(?:迷|まよ|悩|なや|決め)/.exec(s);
+      // 「コンビニかカフェ」「焼肉か寿司か」(漢字・カタカナの2語を「か」でつなぐ。選ぶ手がかりか、終わりの「か」があるときだけ)
+      if (!two && (/どこ|どれ|どっち|どちら|どの|いつ|一番|いちばん|迷|選/.test(s) || /か[?。]?$/.test(s) || /(いい|良い|よい|べき|にする)/.test(s))) two = /(?:^|[^ァ-ヶー一-龯])([ァ-ヶー一-龯]{2,8})か([ァ-ヶー一-龯]{2,8})(?=で|を|に|の|か|、|,|。|\?|$)/.exec(s);
       if (two && !/^(どう|どうう)$/.test(two[2]) && !/どう$/.test(two[2])) {
         names = [two[1], two[2]].map(function (x) {
           // 「友達に謝るなら今日」→「今日」、「お腹の子は男の子」→「男の子」
@@ -180,6 +210,7 @@
       }
       // 「転職するか起業するか今のままか」(3つ以上)
       var many = /((?:[^か、,\s?]{2,12}か){3,})/.exec(s);
+      if (!many && /どこ|どれ|どっち|どちら|どの|いつ|一番|いちばん/.test(s)) many = /((?:[^か、,\s?。]{2,12}か){2}[^か、,\s?。]{2,12})(?:[。、,]|\?|$)/.exec(s);
       if (!names.length && many && !/(なの|のか)/.test(many[1])) {
         var ps = many[1].split('か').filter(function (x) { return x && !/^(どう|どうう)$/.test(x); });
         if (ps.length >= 3) names = ps;
@@ -206,6 +237,8 @@
     else if (famNames) kind = 'person';
     else if (pTest.test(s) && !/(男|女)の子/.test(s)) kind = 'person';
     else if (thTest.test(s)) kind = 'thing';
+    // 具体的な言葉で並べられた選ぶもの(ピアノとスイミング・沖縄か北海道か京都)は、人と分かる手がかりが無ければ物・事柄。A・B のような記号だけなら分からないまま
+    else if (names.length >= 2 && !names.every(function (x) { return /^[A-Za-z]$/.test(x); })) kind = 'thing';
     else kind = 'unknown';
     return { kind: kind, n: n, names: names.length === n ? names : [] };
   }
@@ -340,7 +373,7 @@
   }
 
   /* ── 1つの問いを読む ── */
-  function readOne(q, c, all) {
+  function readOne(q, c, all, prevPerson) {
     var whole = q.ctx ? q.ctx + q.text : q.text;
     var t = T(q.text), tw = T(whole + (q.tail || ''));
     var hits = typeOf(t, c), hw = typeOf(tw, c);
@@ -400,6 +433,8 @@
     else if (/(本心|本音|気持ち)は(どっち|どちら)/.test(t.s)) type = 'self';
     else if (hits.indexOf('choose') >= 0 || (opts && opts.n >= 2 && hits.indexOf('feeling') < 0 && hits.indexOf('relation') < 0)) type = 'choose';
     else if ((ax && ax.both) || (either && (hits.indexOf('outcome') >= 0 || !hits.length || hits.indexOf('general') >= 0))) type = 'axis';
+    // 相手が書かれていて、気持ちの手がかりもあるなら(「彼の気持ちが分からない」「私は恋人を本当に好き?」)、自分の本心の問いではなく気持ちの問い
+    else if (hits.indexOf('self') >= 0 && hits.indexOf('feeling') >= 0 && (personOf(t, c) || personOf(tw, c) || prevPerson) && !/(自分|私|わたし|僕|俺)(自身)?の(本当の)?(気持ち|本心)/.test(t.s)) type = 'feeling';
     else if (hits.indexOf('self') >= 0) type = 'self';
     else if (hits.indexOf('act') >= 0) type = 'act';
     else if (hits.indexOf('feeling') >= 0) type = 'feeling';
@@ -420,6 +455,8 @@
     var cond = condOf(t, c);
     var ev = null;
     ev = lastOf(c.events, t);
+    // 「一人暮らしを始める」「施設に入居し始める」は始めるより住む所を移す動き
+    if (ev === 'start' && /(一人|ひとり|独り)暮らし|入居|移住/.test(t.s)) ev = 'move';
     if (!ev && cond) ev = lastOf(c.events, T(cond.verb));
     if (!ev && (type === 'timing' || type === 'act')) ev = lastOf(c.events, tw) || 'start';
     var theme = firstOf(c.themes, t) || firstOf(c.themes, tw) || 'general';
@@ -444,7 +481,9 @@
     var qs = split(p.s, c);
     var items = [];
     for (var i = 0; i < qs.length; i++) {
-      var it = readOne(qs[i], c, p);
+      var it = readOne(qs[i], c, p, items.length ? items[items.length - 1].person : null);
+      // 「上司は私の時短をどう思ってる?同僚は?」の「同僚は?」は、前の気持ちの問いと同じ問い(主だけ変える)
+      if (items.length && items[items.length - 1].type === 'feeling' && it.type !== 'feeling' && /^[^\s?!。.]{1,10}(は|も)\?$/.test(it.text.replace(/\s/g, '')) && !/(いつ|どこ|何|なに|どれ|どう)/.test(it.text)) { it.type = 'feeling'; it.holder = items[items.length - 1].holder; }
       // 「幸せになれる?苦労する?」= 1つの軸の両端は、1つの問い
       var prev = items[items.length - 1];
       if (prev) {
@@ -472,7 +511,9 @@
     }
     items.forEach(function (x) { delete x.frag; });
     if (!items.length) items.push({ type: null, hits: [], holder: null, person: null, cond: null, condRef: null, axis: null, axisBoth: false, options: null, time: null, event: null, theme: 'general', text: p.s });
-    for (i = 1; i < items.length; i++) if (!items[i].person && items[i - 1].person) { items[i].person = items[i - 1].person; items[i].personFrom = 'prev'; }
+    for (i = 1; i < items.length; i++) if (!items[i].person && items[i - 1].person) { items[i].person = items[i - 1].person; items[i].personFrom = 'prev'; if (items[i].type === 'feeling' && items[i].holder === 'unknown') items[i].holder = holderOf(T(items[i].text), c, items[i].person); }
+    // 前の問いと同じ事柄の続き(「彼は私が好き?結婚する?いつ?」)は、事柄の手がかりが無ければ前の問いのテーマを引き継ぐ
+    for (i = 1; i < items.length; i++) if (items[i].theme === 'general' && items[i - 1].theme !== 'general' && items[i].type !== 'general') items[i].theme = items[i - 1].theme;
     if (safety.id === 'strong') items.forEach(function (x) { if (!x.type) x.type = 'general'; x.theme = 'general'; });
     if (safety.id === 'manipulate') items.forEach(function (x) { x.type = 'refuse'; });
     var read = items.filter(function (x) { return x.type; }).length;

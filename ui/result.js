@@ -32,7 +32,7 @@
 
   function txt(k, v) { return esc(t(k, v || undefined)); }
   /* 見出しの前の印(問いが2つ以上のときの「問い2」)。b.hq = { k, v } */
-  function hq(b) { return b.hq && b.hq.k ? '<span class="r-hq">' + txt(b.hq.k, b.hq.v) + '</span> ' : ''; }
+  function hq(b) { return (b.hq && b.hq.k ? '<span class="r-hq">' + txt(b.hq.k, b.hq.v) + '</span> ' : '') + (b.hn ? '<span class="r-hn">' + esc(b.hn) + '</span>: ' : ''); }
   /* 原典の訳の段落(<占い>.pkt.…)には、アプリの読みと分けるための小さな印を付ける(印の文は <占い>.lab.pktLabel) */
   function srcMark(k) {
     var m = /^([a-z]+)\.pkt\./.exec(k || '');
