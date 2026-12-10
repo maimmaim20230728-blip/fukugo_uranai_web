@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.5.0';
+  var VERSION = '0.5.1';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
   /* 文がそろっている言語(第1段は日本語だけ。第3段で英語、第4段で残りの10言語) */
