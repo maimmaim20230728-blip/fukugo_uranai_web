@@ -168,7 +168,7 @@
     var sm = res.summary;
     if (!sm || !sm.length) return '';
     var txt = sm.map(function (x) { return t(x.k, varsOf(x, tz) || undefined); }).join('');
-    return '<div class="r-block c-sum"><h3>' + esc(t('combo.lab.blockSum')) + '</h3><p class="r-para c-sum-p">' + esc(txt) + '</p>' +
+    return '<div class="r-block c-sum"><h3>' + A.R.hMark('combo.lab.blockSum') + esc(t('combo.lab.blockSum')) + '</h3><p class="r-para c-sum-p">' + esc(txt) + '</p>' +
       '<p class="c-by"><span class="c-by-k">' + esc(t('combo.lab.sumBy')) + '</span>' + esc(names(uniq(okm.map(function (m) { return m.id; })))) + '</p></div>';
   }
   function names(ids) { return (ids || []).map(function (id) { return A.methodName(id); }).join(t('ui.and')); }
@@ -180,9 +180,9 @@
     if (v.up || v.care) return '<span class="c-by"><span class="c-by-k">' + esc(t('combo.lab.byUp')) + '</span>' + esc(names(v.up)) + '<span class="c-by-k c-by-care">' + esc(t('combo.lab.byCare')) + '</span>' + esc(names(v.care)) + '</span>';
     return '';
   }
-  function cline(l, tz, full) {
+  function cline(l, tz, full, mk) {
     var cls = full ? 'r-para' : 'r-line';
-    return '<p class="' + cls + (l.tone > 0 ? ' up' : l.tone < 0 ? ' care' : '') + '">' + esc(t(l.k, varsOf(l, tz) || undefined)) + byTag(l) + '</p>';
+    return '<p class="' + cls + (l.tone > 0 ? ' up' : l.tone < 0 ? ' care' : '') + '">' + (mk ? A.R.pMark(l.k) : '') + esc(t(l.k, varsOf(l, tz) || undefined)) + byTag(l) + '</p>';
   }
   /* まとまりの見出しの下に添えるもの(夢の月の星座・二人の日干) */
   var STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'], EL5 = ['wood', 'fire', 'earth', 'metal', 'water'];
@@ -237,8 +237,8 @@
       s += '<div class="c-member" data-m="' + esc(m.id) + '">' + memberHead(m) + A.R.keptNote(m.id, mr);
       if (msc && !msc.flowOnly && !(mr.period && (mr.period.scale === 'decade' || mr.period.scale === 'life'))) s += A.R.scoreCard(msc, mr.period, 'points', mr.scoreFromFirst);
       mr.blocks.forEach(function (b) {
-        s += '<div class="r-block">' + (b.h ? '<h3>' + A.R.txt(b.h, b.hv) + '</h3>' : '') + (b.vis ? A.R.visHtml(m.id, b.vis, mr, true) : '') +
-          b.p.map(function (x) { var sm = A.R.srcMark(x.k); return '<p class="r-para' + (sm ? ' r-src' : '') + (x.tone > 0 ? ' up' : x.tone < 0 ? ' care' : '') + '">' + sm + A.R.txt(x.k, x.v) + '</p>'; }).join('') + '</div>';
+        s += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + A.R.txt(b.h, b.hv) + '</h3>' : '') + (b.vis ? A.R.visHtml(m.id, b.vis, mr, true) : '') +
+          b.p.map(function (x) { var sm = A.R.srcMark(x.k); return '<p class="r-para' + (sm ? ' r-src' : '') + (x.tone > 0 ? ' up' : x.tone < 0 ? ' care' : '') + '">' + (sm || A.R.pMark(x.k)) + A.R.txt(x.k, x.v) + '</p>'; }).join('') + '</div>';
       });
       s += '</div>';
     });
@@ -301,18 +301,18 @@
           res.blocks.forEach(function (b) {
             var ls = b.p.map(function (x) { return { k: x.k + '.s', v: x.v, tone: x.tone }; });
             if (b.id === 'intro') return;
-            body += '<div class="r-block">' + (b.h ? '<h3>' + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + ls.map(function (l) { return cline(l, tz, false); }).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + ls.map(function (l) { return cline(l, tz, false, true); }).join('') + '</div>';
           });
           body += notes;
-          if (timeM.length) body += '<h3 class="c-sec">' + esc(t('combo.lab.blockMembers')) + '</h3>' + pts(timeM);
-          if (personM.length) body += '<h3 class="c-sec">' + esc(t('combo.lab.blockPerson')) + '</h3>' + pts(personM);
+          if (timeM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockMembers') + esc(t('combo.lab.blockMembers')) + '</h3>' + pts(timeM);
+          if (personM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockPerson') + esc(t('combo.lab.blockPerson')) + '</h3>' + pts(personM);
         } else {
           res.blocks.forEach(function (b) {
-            body += '<div class="r-block">' + (b.h ? '<h3>' + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + b.p.map(function (x) { return cline(x, tz, true); }).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + b.p.map(function (x) { return cline(x, tz, true, true); }).join('') + '</div>';
           });
           body += notes;
-          if (timeM.length) body += '<h3 class="c-sec">' + esc(t('combo.lab.blockMembers')) + '</h3>' + fulls(timeM);
-          if (personM.length) body += '<h3 class="c-sec">' + esc(t('combo.lab.blockPerson')) + '</h3>' + fulls(personM);
+          if (timeM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockMembers') + esc(t('combo.lab.blockMembers')) + '</h3>' + fulls(timeM);
+          if (personM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockPerson') + esc(t('combo.lab.blockPerson')) + '</h3>' + fulls(personM);
         }
         var draws = members.some(function (m) { return DRAWS.indexOf(m.id) >= 0 && m.state === 'ok'; });
         var again = '<div class="r-actions"><a class="btn sub" href="#/c/' + esc(preset) + '">' + esc(t(draws ? 'ui.drawAgain' : 'ui.runAgain')) + '</a>' +

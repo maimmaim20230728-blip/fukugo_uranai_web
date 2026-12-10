@@ -123,9 +123,19 @@ a.btn { display: table; }
 .r-th { margin: 10px 0; padding: 8px 0; border-bottom: 1px dotted rgba(217, 183, 108, 0.25); }
 .th-name { display: inline-block; font-size: 12px; color: var(--night-0); background: var(--gold); border-radius: 3px; padding: 0 8px; margin-bottom: 2px; letter-spacing: 0.08em; }
 .r-line { margin: 4px 0; }
-.r-block { margin: 18px 0 8px; }
-.r-block h3 { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--gold-soft); letter-spacing: 0.06em; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid rgba(217, 183, 108, 0.3); }
-.r-para { margin: 0 0 12px; }
+/* まとまりの間を広く、段落の行間を少し広く(0.5.3) */
+.r-block { margin: 30px 0 10px; }
+.r-block:first-child { margin-top: 14px; }
+.r-block h3 { font-family: var(--serif); font-weight: 600; font-size: 17px; line-height: 1.5; color: var(--gold-soft); letter-spacing: 0.06em; margin: 0 0 14px; padding-bottom: 6px; border-bottom: 1px solid rgba(217, 183, 108, 0.3); }
+.r-para { margin: 0 0 18px; line-height: 1.9; }
+.r-block .r-line { margin: 6px 0 10px; line-height: 1.85; }
+/* 見出しと段落の頭の印 */
+.r-mk { display: inline-block; margin-right: 0.4em; font-size: 1.05em; letter-spacing: 0; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-weight: 400; }
+.r-th .r-mk { font-size: 15px; margin-right: 0.3em; vertical-align: middle; }
+.p-mk { display: inline-block; margin-right: 0.45em; letter-spacing: 0; vertical-align: middle; }
+.p-dot { width: 7px; height: 7px; margin-left: 2px; margin-right: 0.7em; position: relative; top: -2px; background: var(--gold); -webkit-transform: rotate(45deg); transform: rotate(45deg); box-shadow: 0 0 6px var(--gold-glow); }
+.p-gl .aw-gl-svg { width: 18px; height: 18px; position: relative; top: -2px; }
+.p-em { font-size: 15px; position: relative; top: -1px; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .r-src { font-size: 14px; color: var(--text-dim); }
 .r-srck { display: block; margin-bottom: 2px; font-size: 11px; color: var(--gold); letter-spacing: 0.06em; }
 .r-when { display: block; margin-bottom: 2px; font-size: 12px; color: var(--text-dim); }

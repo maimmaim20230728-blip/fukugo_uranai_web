@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.5.2';
+  var VERSION = '0.5.3';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
   /* 文がそろっている言語(第1段は日本語だけ。第3段で英語、第4段で残りの10言語) */
@@ -102,8 +102,8 @@
 
   /* ── 上の帯といちばん下 ── */
   function goBack() { if (history.length > 1) history.back(); else go('#/'); }
-  /* 結果のいちばん下に置く「もどる」 */
-  function backBottom() { return '<div class="r-back"><button type="button" class="btn sub r-back-btn">' + esc(t('ui.back')) + '</button></div>'; }
+  /* 結果のいちばん下に置く「トップにもどる」(0.5.3。上の帯の「もどる」は1つ前の画面へ、こちらははじめの画面へ) */
+  function backBottom() { return '<div class="r-back"><button type="button" class="btn sub r-back-btn">' + esc(t('ui.toTop')) + '</button></div>'; }
   function shell() {
     var page = $('page');
     page.innerHTML =
@@ -120,9 +120,9 @@
         '<p>' + esc(t('ui.version', { n: VERSION })) + '</p></footer>' +
       '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
     on($('backBtn'), 'click', goBack);
-    /* 結果のいちばん下の「もどる」(0.5.0。上の帯の「もどる」と同じ動き) */
+    /* 結果のいちばん下の「トップにもどる」(0.5.3。はじめの画面へ) */
     on($('main'), 'click', function (e) {
-      for (var el = e.target; el && el !== this; el = el.parentNode) if (el.className && / r-back-btn /.test(' ' + el.className + ' ')) { goBack(); return; }
+      for (var el = e.target; el && el !== this; el = el.parentNode) if (el.className && / r-back-btn /.test(' ' + el.className + ' ')) { go('#/'); return; }
     });
     on($('histBtn'), 'click', function () { go('#/history'); });
     on($('setBtn'), 'click', function () { go('#/settings'); });

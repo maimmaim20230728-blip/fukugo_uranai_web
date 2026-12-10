@@ -269,5 +269,7 @@
     return '';
   }
 
-  return { html: html, spread: spread };
+  /* 天体の記号を1つ(本文の段落の頭の印に使う。0.5.3) */
+  function glyph(id) { return GLYPH[id] ? '<svg class="aw-gl-svg" viewBox="-11 -11 22 22" aria-hidden="true" focusable="false"><g class="aw-gl aw-gl-tab">' + GLYPH[id] + '</g></svg>' : ''; }
+  return { html: html, spread: spread, glyph: glyph };
 });

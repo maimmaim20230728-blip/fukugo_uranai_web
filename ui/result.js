@@ -31,6 +31,55 @@
   }
 
   function txt(k, v) { return esc(t(k, v || undefined)); }
+
+  /* 見出しと段落の頭の印(0.5.3)。まとまりの始まりが目で追えるように。
+     絵文字は、古い Android(7 ごろ)でも色つきで出る、2010年(Unicode 6.0)からあるものだけを使う。見出しの文のキーで選び、合うものがなければ占いごとの印 */
+  var TH_MK = { general: '🌈', love: '💗', work: '💼', money: '💰', health: '🌿', people: '👥' };
+  var M_MK = { astrology: '🌟', blood: '💧', combo: '🔮', dream: '🌙', iching: '🎋', qtarot: '🃏', tarot: '🃏', rokuyo: '📅', seimei: '📜', shichu: '🏮', sukuyo: '🌌' };
+  var H_MK = [
+    [/\.(blockNote|blockNotes|blockNotice|blockAbout|blockMethod|blockNotFound)$/, '📝'],
+    [/\.blockTheme[DM]?_([a-z]+)$/, 'th'],
+    [/\.(blockAnswer|blockAnswerQ|h_advice|h_cond_advice|blockFocus)$/, '💡'],
+    [/\.(blockSum|blockEnd|blockCore|blockAgree)$/, '✨'],
+    [/\.blockSplit$/, '🔀'],
+    [/\.(blockWheel|blockSynWheel)$/, '🔭'],
+    [/\.(blockCalendar|blockCalendarMonths|blockMany_[a-z0-9]+|blockDates)$/, '📅'],
+    [/\.(blockSpread|blockSig|blockTiming|blockPairs|blockRec)$/, '🃏'],
+    [/\.blockChart$/, '📋'],
+    [/\.blockFigure$/, '🎋'],
+    [/\.h_ani_[a-z]+$/, '🐾'],
+    [/\.(blockPair|blockEach|blockSynElem|blockSynAspects|blockRel|blockSideA|blockSideB|blockMine|blockOther)$/, '💞'],
+    [/\.(blockMoon|blockLunation)$/, '🌙'],
+    [/\.(blockTransit_[a-z]+|blockRetro)$/, '🌠'],
+    [/\.(blockFlow[A-Za-z]*|blockDaiun[A-Za-z]*|blockSaiun|blockTimeline|blockMilestones|blockToward|blockDayPillar|blockMonthPillar|h_[a-z_]*near|h_[a-z_]*far|h_month|h_season_[a-z]+|h_wd_[0-9])$/, '⏳'],
+    [/\.blockNow$/, '📍'],
+    [/\.blockWord[0-9]$/, '💭'],
+    [/\.blockImpress$/, '💫'],
+    [/^dream\.lab\.blockCombo$/, '🔗'],
+    [/\.(blockGogyo|blockElements|blockGyo|blockBalance|blockSansai|blockNamae)$/, '🍃'],
+    [/\.hKaku_[a-z]+$/, '🔢'],
+    [/\.blockMembers$/, '🔮'],
+    [/\.blockPerson$/, '👤']
+  ];
+  function mkSpan(e) { return e ? '<span class="r-mk" aria-hidden="true">' + e + '</span>' : ''; }
+  function hMark(k) {
+    k = String(k || '');
+    for (var i = 0; i < H_MK.length; i++) {
+      var m = H_MK[i][0].exec(k);
+      if (m) return mkSpan(H_MK[i][1] === 'th' ? TH_MK[m[1]] : H_MK[i][1]);
+    }
+    return mkSpan(M_MK[k.split('.')[0]] || '');
+  }
+  function thMark(th) { return mkSpan(TH_MK[th] || ''); }
+  /* 段落の頭: 星の段落はその天体の記号、テーマの段落(恋愛・仕事…)はテーマの印、ほかは小さなひし形 */
+  function pMark(k) {
+    k = String(k || '');
+    var m = /^astrology\.(planet|house|aspect)\.([a-z]+)\./.exec(k), D = window.FukugoDraw && window.FukugoDraw.astrology;
+    if (m && D && D.glyph) { var g = D.glyph(m[2]); if (g) return '<span class="p-mk p-gl" aria-hidden="true">' + g + '</span>'; }
+    m = /\.(love|work|money|health|people)(\.s)?$/.exec(k);
+    if (m) return '<span class="p-mk p-em" aria-hidden="true">' + TH_MK[m[1]] + '</span>';
+    return '<span class="p-mk p-dot" aria-hidden="true"></span>';
+  }
   /* 見出しの前の印(問いが2つ以上のときの「問い2」)。b.hq = { k, v } */
   function hq(b) { return (b.hq && b.hq.k ? '<span class="r-hq">' + txt(b.hq.k, b.hq.v) + '</span> ' : '') + (b.hn ? '<span class="r-hn">' + esc(b.hn) + '</span>: ' : ''); }
   /* 原典の訳の段落(<占い>.pkt.…)には、アプリの読みと分けるための小さな印を付ける(印の文は <占い>.lab.pktLabel) */
@@ -173,17 +222,17 @@
           view.blocks.forEach(function (b) { if (b.vis) body += visHtml(id, b.vis, res); });
           if (view.themes.length) {
             body += '<div class="r-themes">';
-            view.themes.forEach(function (g) { body += '<div class="r-th"><span class="th-name">' + esc(t('ui.th_' + g.th)) + '</span>' + g.lines.map(lineWhen(p && p.tz, true)).join('') + '</div>'; });
+            view.themes.forEach(function (g) { body += '<div class="r-th">' + thMark(g.th) + '<span class="th-name">' + esc(t('ui.th_' + g.th)) + '</span>' + g.lines.map(lineWhen(p && p.tz, true)).join('') + '</div>'; });
             body += '</div>';
           }
           view.blocks.forEach(function (b) {
             if (!b.lines.length) return;
-            body += '<div class="r-block">' + (b.h ? '<h3>' + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + b.lines.map(line).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + hMark(b.h) + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + b.lines.map(function (l) { return line(l, pMark(l.k)); }).join('') + '</div>';
           });
         } else {
           view.blocks.forEach(function (b) {
-            body += '<div class="r-block">' + (b.h ? '<h3>' + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + (b.vis ? visHtml(id, b.vis, res) : '') +
-              b.p.map(function (x) { var sm = srcMark(x.k); return '<p class="r-para' + (sm ? ' r-src' : '') + (x.tone > 0 ? ' up' : x.tone < 0 ? ' care' : '') + '">' + sm + txt(x.k, x.v) + chipsHtml(x.v) + '</p>'; }).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + hMark(b.h) + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + (b.vis ? visHtml(id, b.vis, res) : '') +
+              b.p.map(function (x) { var sm = srcMark(x.k); return '<p class="r-para' + (sm ? ' r-src' : '') + (x.tone > 0 ? ' up' : x.tone < 0 ? ' care' : '') + '">' + (sm || pMark(x.k)) + txt(x.k, x.v) + chipsHtml(x.v) + '</p>'; }).join('') + '</div>';
           });
         }
         var again = '<div class="r-actions"><a class="btn sub" href="#/m/' + esc(id) + '/' + esc(res.mode) + '">' + esc(t(eng && eng.draws ? 'ui.drawAgain' : 'ui.runAgain')) + '</a>' +
@@ -216,5 +265,5 @@
     if (method === 'tarot') return '<p class="note center">' + esc(t(res && res.period ? 'ui.againTarot' : 'ui.againTarotDay')) + '</p>';
     return '';
   }
-  A.R = { keptNote: keptNote, againNote: againNote, chipsHtml: chipsHtml, unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
+  A.R = { hMark: hMark, thMark: thMark, pMark: pMark, keptNote: keptNote, againNote: againNote, chipsHtml: chipsHtml, unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
 })();

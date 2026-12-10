@@ -2,10 +2,12 @@
 
 /* はじめの画面の「組み合わせて占う」 */
 .combos { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 6px -4px 0; }
-.combo-link { display: block; width: 50%; padding: 4px; color: inherit; text-decoration: none; box-sizing: border-box; }
+.combo-link { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; width: 50%; padding: 4px; color: inherit; text-decoration: none; box-sizing: border-box; }
 .combo-link .cl-name, .combo-link .cl-about { display: block; }
+.combo-link .cl-about { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+/* 組み合わせのボタンも同じ大きさにそろえる(0.5.3)。同じ行は背が伸びてそろい、説明はどれも3行ぶんの高さを持つ */
 .combo-link .cl-name { font-family: var(--serif); font-size: 15px; color: var(--text); padding: 10px 10px 0; border: 1px solid rgba(217, 183, 108, 0.35); border-bottom: 0; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, 0.03); }
-.combo-link .cl-about { font-size: 11px; line-height: 1.45; color: var(--text-dim); padding: 3px 10px 10px; border: 1px solid rgba(217, 183, 108, 0.35); border-top: 0; border-radius: 0 0 10px 10px; background: rgba(255, 255, 255, 0.03); min-height: 2.9em; }
+.combo-link .cl-about { font-size: 11px; line-height: 1.45; color: var(--text-dim); padding: 3px 10px 10px; border: 1px solid rgba(217, 183, 108, 0.35); border-top: 0; border-radius: 0 0 10px 10px; background: rgba(255, 255, 255, 0.03); min-height: 4.35em; }
 .combo-link.combo-main { width: 100%; position: relative; }
 .combo-link.combo-main > svg { position: absolute; left: 14px; top: 12px; width: 40px; height: 40px; color: var(--gold); }
 .combo-link.combo-main .cl-name, .combo-link.combo-main .cl-about { padding-left: 64px; }
