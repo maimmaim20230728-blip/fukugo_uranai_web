@@ -1,5 +1,5 @@
 /* そよぎ式・複合占い 夢占いの部品(FukugoM.dream)
-   ・夢に出てきた言葉を1つから3つ入れると、辞書(約1,000語)から引いて、その言葉の読みと、言葉の分類どうしの組み合わせの読みを返す。
+   ・夢に出てきた言葉を1つから7つ入れると(気持ちの言葉は「夢の印象」として読む。0.5.0)、辞書(約1,000語)から引いて、その言葉の読みと、言葉の分類どうしの組み合わせの読みを返す。
    ・辞書の見出しと読みと似た言葉は、読みの文の idx.<id>(「見出し|よみ|似た言葉|…」)に書いてある。ctx.part('dream') で読んだ文から引く。
      引き方は、ひらがな・カタカナ・全角半角をならして、完全に一致 → 前が一致 → 含む、の順。見つからないときは近い言葉を返す。
      1文字のひらがな・カタカナは、完全に一致したときだけ見つかる(前が一致で関係のない語を返さない)。
@@ -15,20 +15,24 @@
    ・書き方は docs/stage1_spec.md に従う。古い WebView(Chrome 51 程度)でも動くように、新しい書き方は使わない。 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./reading.js'), require('./files.js'), require('../data/dream_tone.json'));
+    module.exports = factory(require('./reading.js'), require('./files.js'), require('../data/dream_tone.json'), require('../data/dream_feel.json'));
   } else {
     root.FukugoM = root.FukugoM || {};
-    root.FukugoM.dream = factory(root.FukugoReading, root.FukugoFiles, null);
+    root.FukugoM.dream = factory(root.FukugoReading, root.FukugoFiles, null, null);
   }
-})(this, function (Reading, Files, toneInit) {
+})(this, function (Reading, Files, toneInit, feelInit) {
   'use strict';
   var TONE_PATH = 'data/dream_tone.json';
-  var MAX_WORDS = 3;
+  var MAX_WORDS = 7;   // 0.5.0 で 3 → 7(ヒロさん「5つは必要」。気持ちの言葉も入れられるように欄は7つ)
+  var FEEL_PATH = 'data/dream_feel.json';
+  var FEEL_W = 0.85, MIX_W = 0.5;   // 夢の印象の読みは1語ごとの読みより先に・印象と言葉の重なりの読みは組み合わせより後に
   var MAX_LEN = 40;
-  var WEIGHTS = [0.8, 0.7, 0.6];
-  var COMBO_WEIGHT = 0.55;                // 1語ごとの読み(0.8/0.7/0.6)より軽く。「ひとこと」では入れた言葉の読みが先に出て、組み合わせは3行目に回る
+  var WEIGHTS = [0.8, 0.7, 0.6, 0.58, 0.57, 0.565, 0.56];   // 入れた順に少しずつ軽く。どれも組み合わせ(0.55)より重い
+  var COMBO_MAX = 4;   // 組み合わせの読みは4つまで(5語だと最大10組になり、同じ形の文が続きすぎるため。先に入れた言葉どうしを先に)
+  var COMBO_WEIGHT = 0.55;                // 1語ごとの読み(0.8〜0.56)より軽く。「ひとこと」では入れた言葉の読みが先に出て、組み合わせは3行目に回る
   var LEVELS = ['', 'exact', 'prefix', 'contains'];
   var T = toneInit;                       // { cats, ths, w: { id: [分類の番号, テーマの番号, 向き] } }
+  var F = null, FEEL = feelInit;          // 夢の印象の表(data/dream_feel.json)。F はならした言葉 → まとまりの名前
   var cache = { part: null, table: null, index: null };
 
   /* ── 引くための言葉のならし ── */
@@ -173,6 +177,42 @@
   }
   function lookup(part, q) { return lookupIn(indexOf(part), q); }
 
+  /* ── 夢の印象(0.5.0。ヒロさんの案。夢の中で感じた気持ちの言葉) ──
+     入れた言葉が data/dream_feel.json の表にあれば、その言葉を「夢の印象」として読む。辞書に同じ語があれば、その語の読みも出す。
+     「怖かった」「楽しかった」のような終わり方は「怖い」「楽しい」に、「〜だった」「〜でした」は落としてから表を引く。 */
+  function feelTable() {
+    if (F || !FEEL) return F;
+    F = {};
+    for (var g in FEEL.terms) if (FEEL.terms.hasOwnProperty(g)) for (var i = 0; i < FEEL.terms[g].length; i++) F[norm(FEEL.terms[g][i])] = g;
+    return F;
+  }
+  function feelOf(q) {
+    var tb = feelTable();
+    if (!tb) return null;
+    var n = norm(q);
+    if (tb[n]) return tb[n];
+    var m = n.replace(/(だった|でした|です|だ)$/, '');
+    if (tb[m]) return tb[m];
+    if (/かった$/.test(n) && tb[n.replace(/かった$/, 'い')]) return tb[n.replace(/かった$/, 'い')];
+    if (/くて$/.test(n) && tb[n.replace(/くて$/, 'い')]) return tb[n.replace(/くて$/, 'い')];
+    return null;
+  }
+  function feelVal(g) { return FEEL && FEEL.groups[g] != null ? FEEL.groups[g] : 0; }
+  /* 印象の向き: pos(心地よい寄りだけ)・neg(つらい寄りだけ)・odd(どちらでもないだけ)・both(両方) */
+  function feelSide(groups) {
+    var p = 0, n = 0, i;
+    for (i = 0; i < groups.length; i++) { var v = feelVal(groups[i]); if (v > 0) p++; else if (v < 0) n++; }
+    return p && n ? 'both' : p ? 'pos' : n ? 'neg' : 'odd';
+  }
+  /* 言葉の向きの平均: up・care・even */
+  function wordSide(list) {
+    if (!list.length) return null;
+    var s = 0, i;
+    for (i = 0; i < list.length; i++) s += list[i].tone;
+    s = s / list.length;
+    return s >= 0.4 ? 'up' : s <= -0.4 ? 'care' : 'even';
+  }
+
   /* ── しるし ── */
   function flowOf(list) {
     var top = null, i;
@@ -184,8 +224,9 @@
     if (top.th === 'health') return 'settle';
     return top.tone > 0 ? 'expand' : (top.tone < 0 ? 'pause' : 'change');
   }
-  function signsOf(list) {
+  function signsOf(list, feels) {
     var themes = Reading.emptyThemes(), i;
+    for (i = 0; feels && i < feels.length; i++) themes.general += feelVal(feels[i]) * 0.5;
     for (i = 0; i < list.length; i++) {
       var w = list[i];
       themes[w.th] += w.tone;
@@ -222,13 +263,18 @@
     var index = indexOf(part);
     var words = cleanWords(input, index);
     if (!words.length) throw new Error('FukugoM.dream: 夢の言葉が入っていない');
-    var data = { words: [], pairs: [], found: 0 };
+    var data = { words: [], pairs: [], found: 0, feel: [] };
+    var feels = [];
     var blocks = [], seen = {}, found = [], i, j;
     var missing = false;
 
     for (i = 0; i < words.length; i++) {
+      var fg = feelOf(words[i]);
+      if (fg) { data.feel.push({ q: words[i], g: fg }); if (feels.indexOf(fg) < 0) feels.push(fg); }
       var r = lookupIn(index, words[i]);
+      if (fg && r.level !== 'exact') { data.words.push({ q: words[i], id: null, feel: fg, dup: false }); continue; }   // 辞書にちょうど無い印象の言葉は、印象としてだけ読む
       var item = { q: words[i], id: r.id, head: r.head, level: r.level, cat: null, th: null, tone: null, alts: r.alts, cands: r.cands, dup: false };
+      if (fg) item.feel = fg;   // 辞書にもある印象の言葉(怖い→恐怖 など)。その語の読みも出す
       if (r.id) {
         var row = T.w[r.id];
         item.cat = T.cats[row[0]]; item.th = T.ths[row[1]]; item.tone = row[2];
@@ -251,12 +297,21 @@
       for (i = 0; i < found.length; i++) for (j = i + 1; j < found.length; j++) {
         var a = Math.min(found[i].catNo, found[j].catNo), b = Math.max(found[i].catNo, found[j].catNo);
         var key = T.cats[a] + '.' + T.cats[b];
-        if (used[key]) continue;
+        if (used[key] || paras.length >= COMBO_MAX) continue;
         used[key] = true;
         data.pairs.push(key);
         paras.push(Reading.para('dream.combo.' + key, COMBO_WEIGHT, 'general', 0));
       }
       blocks.push(Reading.block('combo', 'dream.lab.blockCombo', paras, null));
+    }
+    /* 夢の印象: 先頭(見つからなかった言葉のまとまりの次)に置く。まとまりの名前ごとの読み(2つまで)と、印象と言葉の向きの重なりの読み */
+    if (feels.length) {
+      var fp = [];
+      for (i = 0; i < feels.length && i < 2; i++) fp.push(Reading.para('dream.imp.' + feels[i], FEEL_W - i * 0.01, 'general', feelVal(feels[i])));
+      var ws = wordSide(found.filter(function (x) { return !x.feel; }));   // 印象の言葉そのものは、言葉の向きに数えない
+      data.feelSide = feelSide(feels);
+      if (ws) { data.wordSide = ws; fp.push(Reading.para('dream.imp.mix.' + data.feelSide + '.' + ws, MIX_W, 'general', 0)); }
+      blocks.unshift(Reading.block('impress', 'dream.lab.blockImpress', fp, null));
     }
     /* 見つからなかった言葉があるときは、そのまとまりを先頭に置く(ひとことの絵は最初のまとまりのものだけが出るため、見つからなかったことが伝わる) */
     if (missing) blocks.unshift(Reading.block('notfound', 'dream.lab.blockNotFound', [], 'notfound'));
@@ -269,20 +324,20 @@
       input: { words: words, profile: (input && input.profile) || null },
       data: data,
       blocks: blocks,
-      signs: signsOf(found),
+      signs: signsOf(found, feels),
       score: null
     };
   }
 
   function form(mode) {
     if (mode !== 'words') return [];
-    return [{ id: 'words', type: 'words', label: 'dream.lab.words', max: MAX_WORDS }];
+    return [{ id: 'words', type: 'words', label: 'dream.lab.words', max: MAX_WORDS, note: 'dream.lab.wordsNote' }];
   }
 
   /* 表を読む(ブラウザで一度だけ。Node では最初から入っている) */
   function load() {
-    if (T) return Promise.resolve();
-    return Files.json(TONE_PATH).then(function (d) { T = d; });
+    if (T && FEEL) return Promise.resolve();
+    return Promise.all([T ? T : Files.json(TONE_PATH), FEEL ? FEEL : Files.json(FEEL_PATH)]).then(function (d) { T = d[0]; FEEL = d[1]; F = null; });
   }
 
   return {
@@ -294,6 +349,7 @@
     run: run,
     lookup: lookup,
     norm: norm,
+    feelOf: feelOf,
     tone: function () { return T; }
   };
 });

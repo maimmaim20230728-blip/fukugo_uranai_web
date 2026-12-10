@@ -242,6 +242,12 @@
  "seriesNoteList": "This calendar turns day by day, so for a long period we show the list of days instead of one score.",
  "seriesNoteLunation": "New and full moons come about twice a month, so averaging a long period pulls the score to the middle. Instead of one score, we show the flow.",
  "scoreFirst": "The score comes from your first draw for this period. Drawing again does not change it.",
+ "keptTarot": "For this period and this question, we read the cards you first drew ({d}).",
+ "keptTarotDay": "For today and this question, we read the cards you first drew ({d}).",
+ "keptIching": "For this period and this question, we read the hexagram you first cast ({d}).",
+ "againTarot": "If you draw again for the same question in the same period, you will see your first cards. Change the question or the period to draw anew.",
+ "againTarotDay": "If you draw again for the same question on the same day, you will see your first cards. Change the question, or wait for a new day, to draw anew.",
+ "againIching": "The I Ching says: \"When he has applied a first time, I instruct him. If he apply a second and third time, that is troublesome\" (hexagram 4, tr. James Legge, 1882). If you ask the same question again in the same period, you will see your first hexagram.",
  "best": "Strongest flow: {d}",
  "th_general": "Overall",
  "th_love": "Love",
@@ -302,5 +308,7 @@
  "cAbout_namae": "Name and chart by five elements",
  "cAbout_yume": "Dream words, the Moon and Tarot",
  "errNeedPick": "Choose at least one reading to combine.",
- "comboPickFirst": "Choose the readings to combine above."
+ "comboPickFirst": "Choose the readings to combine above.",
+ "birthShow": "Show birth details",
+ "birthHide": "Hide birth details"
 }

@@ -45,7 +45,10 @@
   var THEMES = Reading.THEMES;
   var SUITS = ['wands', 'cups', 'swords', 'pents'];
   var RANK_NAMES = ['', 'ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'page', 'knight', 'queen', 'king'];
-  var MODES = ['one', 'three', 'choice', 'celtic', 'horoscope', 'ask'];
+  var MODES = ['one', 'three', 'choice', 'celtic', 'horoscope', 'ask', 'animal'];
+  /* 動物の気持ち('animal'。0.5.0 から): 一緒に暮らす動物の、今の気持ち・してほしいこと・あなたへの思いの3枚。
+     札の文は qtarot の役 ani_feel・ani_want・ani_you。組み立ては問いを書いて占うと同じ core/tarot_ask.js(input.animal)。
+     問いは書かなくてもよい(強いつらさや気をつける問いの見分けにだけ使う。読みの文には入らない) */
   /* 問いを書いて占う('ask'。0.4.0 から): 読み取りは core/qread.js、札の並べ方と読みは core/tarot_ask.js。
      辞書(data/qread_ja.json)と、時期の札の向きの値(data/qtarot_ev.json)は load で一緒に読む */
   var DICT_PATH = 'data/qread_ja.json', EV_PATH = 'data/qtarot_ev.json';
@@ -425,6 +428,7 @@
   }
   function form(mode) {
     /* 問いを書いて占う: 問いの欄だけ(読む・確かめる・直すの画面は ui/ask.js) */
+    if (mode === 'animal') return [{ id: 'question', type: 'text', label: K('lab.f_animalQ'), max: MAX_Q, ph: K('lab.ph_animal'), note: K('lab.noteAnimal') }];
     if (mode === 'ask') return [{ id: 'question', type: 'area', label: 'qtarot.lab.f_q', max: MAX_ASK, ph: 'qtarot.lab.ph_q', note: 'qtarot.lab.note_q' }];
     if (!SPREADS[mode]) throw new Error('FukugoM.tarot: 知らない占い方 ' + mode);
     /* 問い(どの占い方にもある。書かなくてもよい。読みの文には入らず、図の上に出るだけ) */
@@ -465,13 +469,22 @@
   }
 
   function run(mode, input, ctx) {
-    if (mode === 'ask') {
+    if (mode === 'ask' || mode === 'animal') {
       if (!T) throw new Error('FukugoM.tarot: 表(' + TONE_PATH + ')がまだ読まれていない(load を先に)');
       var ask = askOf();
       if (!ask) throw new Error('FukugoM.tarot: 問いを書いて占う部品(core/tarot_ask.js)が無い');
       var c2 = {}, kk;
       for (kk in (ctx || {})) if (Object.prototype.hasOwnProperty.call(ctx, kk)) c2[kk] = ctx[kk];
       c2.dict = DICT;
+      if (mode === 'animal') {
+        var i2 = {}, k2;
+        for (k2 in (input || {})) if (Object.prototype.hasOwnProperty.call(input, k2)) i2[k2] = input[k2];
+        i2.animal = true;
+        i2.question = cleanText(i2.question, MAX_Q);
+        var ra = ask.run(i2, c2, askHelp());
+        ra.mode = 'animal';
+        return ra;
+      }
       return ask.run(input, c2, askHelp());
     }
     var sp = SPREADS[mode];
@@ -539,10 +552,10 @@
 
   return {
     id: ID, modes: MODES.slice(), draws: true,
-    needs: { one: ['question', 'period'], three: ['question', 'period'], choice: ['question'], celtic: ['question', 'period', 'card'], horoscope: ['question', 'period'], ask: ['question'] },
+    needs: { one: ['question', 'period'], three: ['question', 'period'], choice: ['question'], celtic: ['question', 'period', 'card'], horoscope: ['question', 'period'], ask: ['question'], animal: ['question'] },
     form: form, load: load, run: run, dict: dict, askHelp: askHelp, MAX_ASK: MAX_ASK,
     /* 文の部分(問いを書いて占うは qtarot も)・自分の画面を持つ占い方(ui/ask.js) */
-    partsFor: function (mode) { return mode === 'ask' ? [ID, 'qtarot'] : [ID]; }, custom: { ask: true },
+    partsFor: function (mode) { return mode === 'ask' || mode === 'animal' ? [ID, 'qtarot'] : [ID]; }, custom: { ask: true },
     WAYS: WAYS, waysOf: waysOf, choiceSides: choiceSides, CARDS: CARDS, COURTS: COURTS, SUITS: SUITS, THEMES: THEMES.slice(), SPREADS: SPREADS, HOUSE_THEMES: HOUSE_THEMES, PAIRS: PAIRS, RANK_NAMES: RANK_NAMES,
     info: info, deal: deal, analyze: analyze, dignities: dignities, FOE: FOE, ED_MULT: ED_MULT, ED_LEVELS: ED_LEVELS, ED_SUIT_KEY: ED_SUIT_KEY, edKey: edKey, ED_LINES: ED_LINES, ED_W: ED_W, relKeys: relKeys, recKeys: recKeys, sumLevel: sumLevel, lean: lean, toneOf: toneOf, posTheme: posTheme,
     SUM_TONE: SUM_TONE, PAIR_TONE: PAIR_TONE, PERIODS: PERIODS.slice(), CHOICE_SIDES: CHOICE_SIDES, tableStats: tableStats, tone: function () { return T; }

@@ -163,6 +163,14 @@
     if (!v || typeof v.at !== 'number') return null;
     return { d: fmtAt(v.at, v.unit, tz) };
   }
+  /* 総合の運勢(0.5.0): 前もって書いた文をつないだ1段落。重ねた占いの名前は文の外に添える */
+  function sumHtml(res, okm, tz) {
+    var sm = res.summary;
+    if (!sm || !sm.length) return '';
+    var txt = sm.map(function (x) { return t(x.k, varsOf(x, tz) || undefined); }).join('');
+    return '<div class="r-block c-sum"><h3>' + esc(t('combo.lab.blockSum')) + '</h3><p class="r-para c-sum-p">' + esc(txt) + '</p>' +
+      '<p class="c-by"><span class="c-by-k">' + esc(t('combo.lab.sumBy')) + '</span>' + esc(names(uniq(okm.map(function (m) { return m.id; })))) + '</p></div>';
+  }
   function names(ids) { return (ids || []).map(function (id) { return A.methodName(id); }).join(t('ui.and')); }
   /* 文の外に添える、重なった占いのラベル */
   function byTag(l) {
@@ -217,7 +225,7 @@
     var s = '';
     list.forEach(function (m) {
       var mv = Reading.compose(m.result, 'brief');
-      s += '<div class="c-member">' + memberHead(m) + '<div class="r-brief">' + mv.lines.map(A.R.lineWhen(m.result.period && m.result.period.tz)).join('') + '</div></div>';
+      s += '<div class="c-member">' + memberHead(m) + A.R.keptNote(m.id, m.result) + '<div class="r-brief">' + mv.lines.map(A.R.lineWhen(m.result.period && m.result.period.tz)).join('') + '</div></div>';
     });
     return s;
   }
@@ -226,7 +234,7 @@
     var s = '';
     list.forEach(function (m) {
       var mr = m.result, msc = mr.score;
-      s += '<div class="c-member" data-m="' + esc(m.id) + '">' + memberHead(m);
+      s += '<div class="c-member" data-m="' + esc(m.id) + '">' + memberHead(m) + A.R.keptNote(m.id, mr);
       if (msc && !msc.flowOnly && !(mr.period && (mr.period.scale === 'decade' || mr.period.scale === 'life'))) s += A.R.scoreCard(msc, mr.period, 'points', mr.scoreFromFirst);
       mr.blocks.forEach(function (b) {
         s += '<div class="r-block">' + (b.h ? '<h3>' + A.R.txt(b.h, b.hv) + '</h3>' : '') + (b.vis ? A.R.visHtml(m.id, b.vis, mr, true) : '') +
@@ -309,7 +317,8 @@
         var draws = members.some(function (m) { return DRAWS.indexOf(m.id) >= 0 && m.state === 'ok'; });
         var again = '<div class="r-actions"><a class="btn sub" href="#/c/' + esc(preset) + '">' + esc(t(draws ? 'ui.drawAgain' : 'ui.runAgain')) + '</a>' +
           '<a class="link-btn" href="#/history">' + esc(t('ui.toHistory')) + '</a></div>';
-        main.innerHTML = head + lens + panel('result', '', scoreHtml + body) + again;
+        ['tarot', 'iching'].forEach(function (mid) { var mm = members.filter(function (m) { return m.id === mid && m.state === 'ok' && m.result; })[0]; if (mm) again += A.R.againNote(mid, mm.result); });
+        main.innerHTML = head + lens + panel('result', '', scoreHtml + sumHtml(res, okm, tz) + body) + again + A.backBottom();
         A.frameAll(main);
         A.all(main, '.len').forEach(function (b) { on(b, 'click', function () { Store.setSetting('length', b.getAttribute('data-len')); render(); }); });
         /* 占いごとの絵の動き(音は渡さない) */

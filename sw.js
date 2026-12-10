@@ -1,8 +1,8 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
-   ・アプリのファイル 167 個(15.10 MB)を端末に置き、2回目からは通信なしで動く。
+   ・アプリのファイル 169 個(16.26 MB)を端末に置き、2回目からは通信なしで動く。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。 */
 'use strict';
-var CACHE = 'fukugo-0.4.2-4b8d6a999c';
+var CACHE = 'fukugo-0.5.0-4d36de5ee3';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
@@ -96,6 +96,7 @@ var FILES = ["./",
   "core/files.js",
   "core/history.js",
   "core/i18n.js",
+  "core/keep.js",
   "core/koyomi.js",
   "core/m_astrology.js",
   "core/m_blood.js",
@@ -128,6 +129,7 @@ var FILES = ["./",
   "css/m_tarot.css",
   "css/theme.css",
   "data/cities.json",
+  "data/dream_feel.json",
   "data/dream_tone.json",
   "data/iching.json",
   "data/qread_ja.json",

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var A = window.FukugoApp, I = window.FukugoI18n, Store = window.FukugoStore, H = window.FukugoHistory, Prof = window.FukugoProfile;
-  var Period = window.FukugoPeriod, Reading = window.FukugoReading, R = window.FukugoRandom, O = window.FukugoOrnaments, Snd = window.FukugoSound;
+  var Period = window.FukugoPeriod, Keep = window.FukugoKeep, Reading = window.FukugoReading, R = window.FukugoRandom, O = window.FukugoOrnaments, Snd = window.FukugoSound;
   var t = I.t, esc = A.esc, $ = A.$, on = A.on, panel = A.panel;
   var LAST = 'lastInput.v1';
 
@@ -223,7 +223,11 @@
     if (Snd) Snd.play(eng.draws ? 'tap' : 'run');
     $('runBtn').disabled = true;
     var ctx = ctxOf(period);
-    Promise.resolve().then(function () { return eng.run(mode, input, ctx); }).then(function (result) {
+    Promise.resolve().then(function () {
+      /* 引く占い(タロット・易)は、同じ期間・同じ問いなら最初の引きをそのまま読む(core/keep.js) */
+      if (eng.draws && Keep) return Keep.run(H, { method: id, mode: mode, input: input, period: period, now: Date.now(), tz: ctx.tz || Period.defaultTz() }, function (inp) { return eng.run(mode, inp, ctx); });
+      return eng.run(mode, input, ctx);
+    }).then(function (result) {
       // 時の運に引く占い(タロット・易)は、同じ人・同じ期間・同じ占い方の最初の引きの点数を使う
       if (eng.draws && result.score && period) {
         // 鍵は「人・期間・占い・占い方」だけ。テーマを入れると、テーマを変えるだけで点を引き直せてしまう(点は6テーマ全部から出るので、テーマで変わらない)

@@ -2,6 +2,7 @@
    ・占った結果を端末の中(localStorage)だけに残す。外には送らない(このアプリは通信しない)。
    ・引いたカードや立てた卦は「結果」ごと残すので、開き直しても結果は変わらない(設計書 3章)。
    ・総合点数は、期間ごとに最初の引きを残して使う(引き直しで点を上げられないように。設計書 5-7)→ firstDraw / setFirstDraw。
+   ・引き直しで結果を選べないように、最初に引いた札(易は卦)を鍵ごとに残す(0.5.0。鍵の決め方は core/keep.js)→ fixedDraw / setFixedDraw。
    ・名前や生年月日が入るので、設定から全部消せるようにする(clear)。
    ・古い WebView(Chrome 51 程度)でも動くように、?. ?? や flat は使わない。 */
 (function (root, factory) {
@@ -11,6 +12,8 @@
   'use strict';
   var KEY = 'fukugo.history.v1';
   var FIRST = 'fukugo.firstDraw.v1';
+  var KEEP = 'fukugo.keep.v1';
+  var KEEP_MAX = 300;
   var MAX = 500;
   var store = null;   // localStorage と同じ形(getItem / setItem / removeItem)
 
@@ -51,7 +54,7 @@
     for (var i = 0; i < all.length; i++) if (all[i].id === id) { for (var k in patch) all[i][k] = patch[k]; writeList(all); return all[i]; }
     return null;
   }
-  function clear() { st().removeItem(KEY); st().removeItem(FIRST); }
+  function clear() { st().removeItem(KEY); st().removeItem(FIRST); st().removeItem(KEEP); }
 
   /* 期間ごとの最初の引き。key は「誰の・どの期間の・どの占いか」を表す文字(例 'self|2026-12-10|day|tarot1') */
   function firstDraw(key) { var m = readJson(FIRST, {}); return m[key] || null; }
@@ -63,5 +66,21 @@
     return draw;
   }
 
-  return { add: add, list: list, get: get, remove: remove, update: update, clear: clear, firstDraw: firstDraw, setFirstDraw: setFirstDraw, setStore: setStore, MAX: MAX };
+  /* 最初に引いた札・卦。{ at: 引いた時刻, d: { draw } か { lines, cast } }。多すぎたら古いものから消す */
+  function fixedDraw(key) { var m = readJson(KEEP, {}); return m[key] || null; }
+  function setFixedDraw(key, v) {
+    var m = readJson(KEEP, {});
+    if (m[key]) return m[key];          // すでにあれば変えない
+    m[key] = v;
+    var ks = Object.keys(m);
+    if (ks.length > KEEP_MAX) {
+      ks.sort(function (a, b) { return (m[a].at || 0) - (m[b].at || 0); });
+      for (var i = 0; i < ks.length - KEEP_MAX; i++) delete m[ks[i]];
+    }
+    try { writeJson(KEEP, m); } catch (e) { /* 保存の上限: 残せなくても占いは続ける */ }
+    return v;
+  }
+
+  return { add: add, list: list, get: get, remove: remove, update: update, clear: clear, firstDraw: firstDraw, setFirstDraw: setFirstDraw,
+    fixedDraw: fixedDraw, setFixedDraw: setFixedDraw, setStore: setStore, MAX: MAX, KEEP_MAX: KEEP_MAX };
 });

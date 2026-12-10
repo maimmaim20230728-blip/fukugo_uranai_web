@@ -46,7 +46,12 @@
       pbody = '<p>' + esc(t('ui.profileEmpty')) + '</p><a class="btn" href="#/profile/new">' + esc(t('ui.profileAddFirst')) + '</a>';
     } else {
       pbody = '<ul class="plist">';
-      profs.forEach(function (x) { pbody += '<li><a href="#/profile/' + esc(x.id) + '"><span class="pl-name">' + esc(x.label || t('ui.profileNoName')) + '</span><span class="pl-sub">' + esc(birthLine(x)) + '</span></a></li>'; });
+      /* 生まれの情報は、ぱっと見では見えないようにする(0.5.0)。「生まれの情報を見る」を押した人のぶんだけ出る。開き直すとまた隠れる */
+      profs.forEach(function (x) {
+        pbody += '<li><a href="#/profile/' + esc(x.id) + '"><span class="pl-name">' + esc(x.label || t('ui.profileNoName')) + '</span></a>' +
+          '<div class="pl-peek-row"><button type="button" class="link-btn pl-peek" aria-expanded="false">' + esc(t('ui.birthShow')) + '</button>' +
+          '<span class="pl-sub hidden">' + esc(birthLine(x)) + '</span></div></li>';
+      });
       pbody += '</ul><a class="btn sub" href="#/profile/new">' + esc(t('ui.profileAdd')) + '</a>';
     }
     main.innerHTML =
@@ -59,7 +64,16 @@
       panel('profiles', t('ui.profilesHeading'), pbody + A.privacyNote()) +
       '<p class="center"><button class="link-btn" id="guideBtn" type="button">' + esc(t('ui.guideAgain')) + '</button></p>';
     on($('guideBtn'), 'click', function () { A.guide(true); });
+    A.all(main, '.pl-peek').forEach(function (btn) { on(btn, 'click', function () { peek(btn, btn.parentNode.querySelector('.pl-sub')); }); });
   };
+
+  /* 押すと見える・もう一度押すと隠れる(生まれの情報) */
+  function peek(btn, box) {
+    var show = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !show);
+    btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+    btn.textContent = t(show ? 'ui.birthHide' : 'ui.birthShow');
+  }
 
   function birthLine(x) {
     var b = x.birth;
@@ -91,6 +105,9 @@
     }
     var body =
       '<div class="field"><label for="fLabel">' + esc(t('ui.fLabel')) + '</label>' + txt('fLabel', p.label, t('ui.fLabelPh'), 20) + '</div>' +
+      /* 保存した人の生まれの情報(生年月日・時刻・場所)は、最初は隠す(0.5.0)。新しく入れるときは、はじめから出す */
+      (isNew ? '' : '<p class="birth-peek"><button type="button" class="btn sub" id="birthPeek" aria-expanded="false" aria-controls="birthBox">' + esc(t('ui.birthShow')) + '</button></p>') +
+      '<div id="birthBox"' + (isNew ? '' : ' class="hidden"') + '>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.fBirth')) + '</span><div class="inline">' +
         num('fY', b.y, t('ui.phYear'), 2100, 'w-y') + '<span class="unit">' + esc(t('ui.unitY')) + '</span>' +
         num('fM', b.m, t('ui.phMonth'), 12, 'w-2') + '<span class="unit">' + esc(t('ui.unitM')) + '</span>' +
@@ -108,6 +125,7 @@
           '<input class="in num w-ll" id="fLon" type="number" step="0.0001" min="-180" max="180" placeholder="' + esc(t('ui.phLon')) + '" value="' + esc(b.lon == null ? '' : b.lon) + '"></div>' +
           '<label for="fTz">' + esc(t('ui.fTz')) + '</label><input class="in" id="fTz" type="text" maxlength="40" value="' + esc(b.tz || '') + '" autocomplete="off" spellcheck="false">' +
           '<p class="note">' + esc(t('ui.fManualNote')) + '</p></details></div>' +
+      '</div>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.fName')) + '</span><div class="inline">' +
         txt('fSei', n.sei, t('ui.phSei'), 10) + txt('fMei', n.mei, t('ui.phMei'), 10) + '</div>' +
         '<p class="note">' + esc(t('ui.fNameNote')) + '</p></div>' +
@@ -125,6 +143,7 @@
       (isNew ? '' : '<button class="link-btn danger" id="delBtn" type="button">' + esc(t('ui.profileDelete')) + '</button>');
     main.innerHTML = panel('profileForm', t(isNew ? 'ui.profileNewHeading' : 'ui.profileEditHeading'), body);
 
+    if (!isNew) on($('birthPeek'), 'click', function () { peek($('birthPeek'), $('birthBox')); });
     var place = { placeId: b.placeId || null, placeLabel: b.placeLabel || '', lat: b.lat == null ? null : b.lat, lon: b.lon == null ? null : b.lon, tz: b.tz };
     function chipVal(idf) { var c = $(idf).querySelector('.chip.on'); if (!c) return null; var v = c.getAttribute('data-v'); return v === '' ? null : v; }
     A.all(main, '.chips').forEach(function (box) {

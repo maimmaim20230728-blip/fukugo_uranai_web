@@ -43,3 +43,5 @@
 
 /* ── 読み物であることの一文 ── */
 .sm-note { margin: 8px 0 0; font-size: 12px; text-align: center; color: var(--text-dim); }
+/* ハンドルネームで数えなかった記号(0.5.0) */
+.sm-n.sm-x { font-size: 12px; color: var(--text-dim); }

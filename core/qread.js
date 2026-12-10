@@ -372,6 +372,11 @@
     return 'other';
   }
 
+  /* 動物の言葉(ひらがなにそろえた文で見る)・気持ちの言葉・人が主の書き方(0.5.0) */
+  var ANI_RE = /(猫|ねこ|にゃんこ|犬|いぬ|わんこ|わんちゃん|ぺっと|子猫|子犬|愛犬|愛猫|うさぎ|兎|はむすたー|もるもっと|ふぇれっと|ちんちら|はりねずみ|でぐー|いんこ|おうむ|文鳥|小鳥|鳥さん|金魚|めだか|熱帯魚|亀|とかげ|やもり|へび|蛇|馬|ぽにー|やぎ|ひよこ|にわとり|動物)/;
+  var ANI_FEEL = /(気持ち|きもち|思って|想って|思い|想い|考えて|感じて|幸せ|しあわせ|寂し|さみし|さびし|楽し|たのし|満足|喜んで|よろこんで|好き|すき|嫌|きらい|本音|ほんね|ほしい|欲しい|伝えたい|言いたい|どう思|どうおも|どう感じ|すとれす|不安|安心|うれし|嬉し)/;
+  var HUMAN_SUBJ = /(彼|彼女|夫|妻|旦那|嫁|母|父|上司|友達|友人|あの人|相手|子供|子ども|息子|娘|先生|先輩|後輩|恋人|元彼|元カノ)(は|が|って)/;
+
   /* ── 1つの問いを読む ── */
   function readOne(q, c, all, prevPerson) {
     var whole = q.ctx ? q.ctx + q.text : q.text;
@@ -451,6 +456,9 @@
     else if (weakGen || mood) { type = 'general'; frag = true; }
     // 問いの形は無いが、テーマの言葉がある短い言葉(「恋愛」「明日のテスト」)は、はっきりしない問い=全体の流れ。何の手がかりも無い文(「あああ」)は型なし
     else if (firstOf(c.themes, t) || firstOf(c.themes, tw)) { type = 'general'; frag = true; }
+    // 動物の気持ち(0.5.0): 一緒に暮らす動物の気持ち・思い・してほしいことの問い(「うちの猫は今どう感じている?」)。
+    // 失くし物(いなくなったペット)・選ぶ・する/しない・時期の問いは、その型のまま。人が主の問い(「彼は猫が好き?」)は動物にしない
+    if (type !== 'lost' && type !== 'choose' && type !== 'act' && type !== 'timing' && ANI_RE.test(t.h) && !/馬鹿/.test(t.s) && ANI_FEEL.test(t.h) && !HUMAN_SUBJ.test(t.s)) type = 'animal';
     var person = personOf(t, c) || personOf(tw, c);
     var cond = condOf(t, c);
     var ev = null;
@@ -530,7 +538,8 @@
     self: ['self', 'hopes', 'past', 'advice'],
     relation: ['self', 'other_shown', 'air', 'obstacle', 'far'],
     general: ['past', 'air', 'near', 'advice', 'around', 'hopes', 'far'],
-    lost: ['air', 'near', 'advice']
+    lost: ['air', 'near', 'advice'],
+    animal: ['ani_feel', 'ani_want', 'ani_you']
   };
   function pos(role, extra) { var o = { role: role }; for (var k in extra) if (extra.hasOwnProperty(k)) o[k] = extra[k]; return o; }
   function monthsFrom(now, tz, n, from) {

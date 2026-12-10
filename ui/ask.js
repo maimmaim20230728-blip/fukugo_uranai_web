@@ -7,11 +7,11 @@
    ・古い WebView(Chrome 51 程度)でも動くように、var と function だけで書く。インラインの style 属性は使わない(CSP)。 */
 (function () {
   'use strict';
-  var A = window.FukugoApp, I = window.FukugoI18n, H = window.FukugoHistory, Q = window.FukugoQRead, Snd = window.FukugoSound, Period = window.FukugoPeriod;
+  var A = window.FukugoApp, I = window.FukugoI18n, H = window.FukugoHistory, Q = window.FukugoQRead, Snd = window.FukugoSound, Period = window.FukugoPeriod, Keep = window.FukugoKeep;
   var t = I.t, esc = A.esc, $ = A.$, on = A.on, panel = A.panel;
   var K = 'qtarot.lab.';
   var LINKS = { mamoru: 'https://www.mhlw.go.jp/mamorouyokokoro/', dv: 'https://soudanplus.jp/' };
-  var TYPES = ['feeling', 'outcome', 'axis', 'act', 'choose', 'timing', 'advice', 'self', 'relation', 'general', 'lost'];
+  var TYPES = ['feeling', 'animal', 'outcome', 'axis', 'act', 'choose', 'timing', 'advice', 'self', 'relation', 'general', 'lost'];
   var AXES = ['happy_hard', 'go_stumble', 'gain_loss', 'last_end', 'up_down', 'near_far', 'pass_fail', 'regret_ok', 'easy_hard', 'custom'];
   var EVENTS = ['end', 'start', 'tell', 'move', 'wait', 'meet', 'keep', 'none'];
   var THEMES = ['general', 'love', 'work', 'money', 'health', 'people'];
@@ -253,7 +253,11 @@
       if (state.typeOnly) input.typeOnly = true;
       var ctx = A.ctxOf(null);
       ctx.tz = tz();
-      Promise.resolve().then(function () { return eng.run('ask', input, ctx); }).then(function (result) {
+      Promise.resolve().then(function () {
+        /* 同じ日に同じ問い(同じ並べ方)なら、最初に引いた札をそのまま読む(core/keep.js) */
+        if (Keep) return Keep.run(H, { method: id, mode: 'ask', input: input, period: null, now: Date.now(), tz: ctx.tz }, function (inp) { return eng.run('ask', inp, ctx); });
+        return eng.run('ask', input, ctx);
+      }).then(function (result) {
         var item = H.add({ kind: id, input: { mode: 'ask' }, result: result });
         A.go('#/r/' + item.id);
       }, function (e) {

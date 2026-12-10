@@ -29,9 +29,9 @@
   var EVENTS = ['end', 'start', 'tell', 'move', 'wait', 'meet', 'keep', 'none'];
   var AX_T = 0.5, PATH_T = 0.5, DIFF_T = 0.7, WHEN_T = 0.5;   // 答えの境目(tools/qtarot/thresholds.js で、表の実際の分布から、答えがほぼ3分の1ずつに分かれるように決めた。設計書 6章)
   var MAX_Q = 200;
-  var NEUTRAL = { past: 1, self: 1, around: 1, hopes: 1, shown: 1, hidden: 1, next: 1, values: 1, grow: 1, ask: 1 };
+  var NEUTRAL = { past: 1, self: 1, around: 1, hopes: 1, shown: 1, hidden: 1, next: 1, values: 1, grow: 1, ask: 1, ani_feel: 1, ani_want: 1, ani_you: 1 };
   var ROLE_KEY = { other_shown: 'shown', other_hidden: 'hidden', other_next: 'next' };
-  var ROLE_W = { air: 0.8, advice: 0.75, axis: 0.72, far: 0.7, shown: 0.72, hidden: 0.7, next: 0.66, near: 0.65, obstacle: 0.6, self: 0.62, hopes: 0.58, past: 0.55, around: 0.55, values: 0.6, grow: 0.6, ask: 0.6, month: 0.6, gentle: 0.9, single: 0.9 };
+  var ROLE_W = { air: 0.8, advice: 0.75, axis: 0.72, far: 0.7, shown: 0.72, hidden: 0.7, next: 0.66, near: 0.65, obstacle: 0.6, self: 0.62, hopes: 0.58, past: 0.55, around: 0.55, values: 0.6, grow: 0.6, ask: 0.6, month: 0.6, gentle: 0.9, single: 0.9, ani_feel: 0.75, ani_want: 0.73, ani_you: 0.72 };
 
   function K(part, name) { return part + '.' + name; }
   function round3(x) { return Math.round(x * 1000) / 1000; }
@@ -122,6 +122,12 @@
         axisPos.forEach(function (x) { x.w = 1.5; l.push(x); });
         var m = spreadMean(l, H, st);
         out.push({ kind: 'axis', it: i, axis: axisPos[0].p.axis || 'custom', side: m >= AX_T ? 'a' : (m <= -AX_T ? 'b' : 'both'), m: m });
+        continue;
+      }
+      /* 動物の気持ち(0.5.0): 今の気持ちの札と、あなたへの思いの札の向き(総合)の符号 */
+      if (ty === 'animal') {
+        var af = ofItem(i, ['ani_feel']), ay = ofItem(i, ['ani_you']);
+        if (af.length && ay.length) out.push({ kind: 'ani', it: i, key: (H.toneOf(af[0].c.id, af[0].c.rev, 'general') < 0 ? 'n' : 'p') + (H.toneOf(ay[0].c.id, ay[0].c.rev, 'general') < 0 ? 'n' : 'p') });
         continue;
       }
       if (ty === 'timing') {
@@ -230,6 +236,7 @@
     if (a.kind === 'act') return [P(K('qtarot', 'a.act.' + a.side), w, null, 0)];
     if (a.kind === 'when') return [P(K('qtarot', 'a.when.' + a.side), w, null, 0)];
     if (a.kind === 'feel') return [P(K('qtarot', 'a.feel.' + a.key), w, null, a.key === 'pp' ? 1 : (a.key === 'nn' ? -1 : 0))];
+    if (a.kind === 'ani') return [P(K('qtarot', 'a.animal.' + a.key), w, null, a.key === 'pp' ? 1 : (a.key === 'nn' ? -1 : 0))];
     if (a.kind === 'sum') return [P(K('tarot', 'sum.' + a.level + '.' + a.th), w, null, [-2, -1, 0, 1, 2][a.level])];
     return [];
   }
@@ -250,6 +257,13 @@
     var reading = input.reading ? compactReading(input.reading) : null;
     if (!reading) { if (!ctx.dict) throw new Error('FukugoTarotAsk: 辞書がまだ読まれていない'); reading = compactReading(QRead.read(question, ctx.dict)); }
     var single = !!input.single;
+    /* 動物の気持ちの占い方(m_tarot の 'animal'。0.5.0): 問いは書かなくてもよい。強いつらさ・気をつける問いは今までどおり。
+       それ以外は、問いの中身にかかわらず、動物の気持ちの1つの問いとして読む */
+    var animal = !!input.animal;
+    if (animal && !single && !input.reading && reading.safety !== 'strong' && !QRead.SORT[reading.safety]) {
+      reading.items = [{ type: 'animal', hits: [], holder: null, person: null, cond: null, condRef: null, axis: null, axisBoth: false, options: null, time: null, event: null, theme: 'general', text: question, skip: false, personFrom: null }];
+      reading.level = 'full'; reading.nq = 1; reading.over = false;
+    }
     var mnow = input.now != null ? +input.now : now;   // 月を数えた時刻(開き直しても同じ月の名前になるように、入力に残す)
     var plan;
     if (single) plan = { positions: [{ role: 'single', it: 0, th: 'general' }], n: 1, single: true, noRank: false };
@@ -300,6 +314,7 @@
     if (plan.sort) { notice.push(P(K('qtarot', 'n.' + plan.sort), 1, null, null)); if (plan.sort === 'harm') help = 'help:dv'; }
     if (reading.soft && !plan.gentle && !plan.sort && !single) { notice.push(P(K('qtarot', 'n.soft'), 1, null, null)); help = 'help:mamoru'; }
     if (plan.noRank) notice.push(P(K('qtarot', 'n.person'), 0.95, null, null));
+    if (!plan.gentle && !plan.sort && plan.positions.some(function (x) { return /^ani_/.test(x.role); })) notice.push(P(K('qtarot', 'n.animal'), 0.5, null, null));
     if (notice.length) blocks.push(B('notice', K('qtarot', 'lab.blockNotice'), notice, help, null));
     /* 答え: 問いが2つ以上なら問いごとのまとまり(問い1への答え)。要点の長さでも、答えの段落は全部出す(all) */
     var byQ = {}, qOrder = [];
@@ -347,6 +362,7 @@
     if (input.monthFrom && input.monthFrom !== 'this') used.monthFrom = input.monthFrom;
     if (data.cards.some(function (x) { return x.y; })) used.now = mnow;   // 月の札があるときは、月を数えた時刻を残す
     if (single) used.single = true;
+    if (animal) used.animal = true;
     if (input.typeOnly) used.typeOnly = true;
     data.counts = { majors: a.majors, minors: a.minors, courts: a.courts, rev: a.rev, suit: JSON.parse(JSON.stringify(a.suit)) };
     return {

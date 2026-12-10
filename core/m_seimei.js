@@ -1,9 +1,15 @@
 /* そよぎ式・複合占い 姓名判断の部品(FukugoM.seimei)
    ・名前の字の画数から、五格(天格・人格・地格・外格・総格)と三才(天・人・地の五行)を出して、数の持つ流れを読む。
-     mode 'name'(一つの名前)と mode 'compare'(姓1つと、名の候補を5つまで。並べて見るだけで、順位は付けない)。
+     mode 'name'(一つの名前)と mode 'compare'(姓1つと、名の候補を5つまで。並べて見るだけで、順位は付けない)と、
+     mode 'handle'(0.5.0 から。姓と名に分けないハンドルネームなど。区切りが無いので天格・人格・地格・外格は作らず、全部の画数=総格の数と、
+     総格の一の位の五行(三才と同じ対応)を読む。区切りを勝手に作らない)。
    ・画数は data/seimei.json(data/sources/kanji_strokes.json から tools/build_seimei_data.js で作った小さな表)。
      設定 kyuji が false(初め)は、書いた字のまま日本の字形の画数。true は、字を旧字体(常用漢字表の括弧の字体)に直してから康熙字典式の画数。
-     かなは、筆が紙から離れる回数(濁点は2、半濁点は1、小さい字は大きい字と同じ、ー は1)。々は前の字と同じ(ゝ ヽ も同じ、ゞ ヾ は2を足す)。
+     かなは、筆が紙から離れる回数(濁点は2、半濁点は1、小さい字は大きい字と同じ、ー は1)。
+     英字(0.5.0 から)は、社名占いで広く使われる大文字の目安の表(LATIN。お名前.com「アルファベット・英語の社名占いはできる?」の表)。
+     小文字は大文字にそろえる(多数派の数え方)。アクセントの付いた字(é など)は元の字で数える。全角の英数字は半角にしてから数える。
+     数字は、かなと同じ「筆が紙から離れる回数」(4と5は2、ほかは1)。このアプリの決め方。
+     記号(☆・♪・ハイフン・点・絵文字など)は、画数の決まりが無いので数えない(handle のときだけ。社名占いでも除くのが主流)。姓名のときは今までどおり見つからない字として知らせる。々は前の字と同じ(ゝ ヽ も同じ、ゞ ヾ は2を足す)。
      々・ゝ・ゞ・ヽ・ヾ は元データの kana で値が null(数字を持たない)で、表の kn にも入れない。ここ(count)が、直前の字の画数から決まりどおりに数える(null を0として足さない)。漢字の後の々も同じ決まり。
      表に無い字・姓や名が空・長すぎるときは、推し量らずに、run() が Error を投げる(docs/stage1_spec.md 8章の入力の食い違いと同じ流儀)。
      message は ctx.t があれば t(文のキー) に、字があれば空白で区切って並べたもの(ctx.t が無ければキーと字)。err.user = true を付け、
@@ -32,7 +38,7 @@
   'use strict';
   var ID = 'seimei';
   var DATA_PATH = 'data/seimei.json';
-  var MODES = ['name', 'compare'];
+  var MODES = ['name', 'compare', 'handle'];
   var KAKU = ['ten', 'jin', 'chi', 'gai', 'so'];          /* 天格 人格 地格 外格 総格(図の並び) */
   var KAKU_ORDER = ['jin', 'so', 'chi', 'gai', 'ten'];    /* 読みの並び(重い順) */
   var ELEMS = ['wood', 'fire', 'earth', 'metal', 'water'];
@@ -43,6 +49,12 @@
   var W_SANSAI = 0.7;
   var MAX_LEN = 10;                                                                /* 姓・名それぞれの字数の上限 */
   var MAX_CAND = 5;
+  var MAX_HANDLE = 20;                                                             /* ハンドルネームの字数の上限(数えない記号もふくむ) */
+  var W_HANDLE = { frame: 0.6, num: 1, gyo: 0.7 };
+  /* 英字の大文字の画数(目安の表)。小文字は大文字にそろえる */
+  var LATIN = { A: 3, B: 2, C: 1, D: 2, E: 4, F: 3, G: 2, H: 3, I: 3, J: 2, K: 3, L: 2, M: 4, N: 3, O: 1, P: 2, Q: 2, R: 3, S: 1, T: 2, U: 1, V: 2, W: 4, X: 2, Y: 3, Z: 3 };
+  /* 数字は筆が紙から離れる回数 */
+  var DIGIT = { '0': 1, '1': 1, '2': 1, '3': 1, '4': 2, '5': 2, '6': 1, '7': 1, '8': 1, '9': 1 };
   var REP_SAME = { '々': 1, 'ゝ': 1, 'ヽ': 1 };
   var REP_VOICED = { 'ゞ': 1, 'ヾ': 1 };
   var D = null;        /* { S: 字→[日本の字形, 康熙字典式], KY: 新字→旧字, KYM, K: かな→画数, T81 } */
@@ -83,17 +95,32 @@
      漢字は NFC にかけない(互換漢字の画数が変わるため) */
   /* かな(U+3041〜U+30FF)の直後の結合の濁点・半濁点(U+3099・U+309A)。ソースに直接書くと、エディタの正規化で壊れるので、コードから作る */
   var KANA_MARK = new RegExp('([' + String.fromCharCode(0x3041) + '-' + String.fromCharCode(0x30ff) + '])([' + String.fromCharCode(0x3099, 0x309a) + '])', 'g');
+  /* 全角の英数字と記号(U+FF01〜U+FF5E)は半角に */
+  var FULL_ASCII = new RegExp('[' + String.fromCharCode(0xff01) + '-' + String.fromCharCode(0xff5e) + ']+', 'g');
+  /* 記号として数えない字(handle のときだけ): 半角の記号・ラテン1の記号・句読点や矢印や図形や絵の記号・CJK の記号・中黒・異体字セレクタ・絵文字(サロゲート) */
+  var SYM = new RegExp('^(?:[' + String.fromCharCode(0x21) + '-' + String.fromCharCode(0x2f) + String.fromCharCode(0x3a) + '-' + String.fromCharCode(0x40) +
+    String.fromCharCode(0x5b) + '-' + String.fromCharCode(0x60) + String.fromCharCode(0x7b) + '-' + String.fromCharCode(0x7e) +
+    String.fromCharCode(0xa0) + '-' + String.fromCharCode(0xbf) + String.fromCharCode(0xd7) + String.fromCharCode(0xf7) +
+    String.fromCharCode(0x2000) + '-' + String.fromCharCode(0x2bff) + String.fromCharCode(0x3000) + '-' + String.fromCharCode(0x3004) +
+    String.fromCharCode(0x3008) + '-' + String.fromCharCode(0x303f) + String.fromCharCode(0x30fb) + String.fromCharCode(0xfe00) + '-' + String.fromCharCode(0xfe0f) +
+    String.fromCharCode(0xff61) + '-' + String.fromCharCode(0xff65) + ']|[' + String.fromCharCode(0xd800) + '-' + String.fromCharCode(0xdbff) + '][' + String.fromCharCode(0xdc00) + '-' + String.fromCharCode(0xdfff) + '])$');
+  function latinOf(c) {
+    var b = c.normalize ? c.normalize('NFD').charAt(0) : c;
+    if (/^[A-Za-z]$/.test(b)) return b.toUpperCase();
+    return null;
+  }
   function clean(s) {
     s = String(s == null ? '' : s);
+    s = s.replace(FULL_ASCII, function (m) { return m.normalize ? m.normalize('NFKC') : m; });
     s = s.replace(/[｡-ﾟ]+/g, function (m) { return m.normalize ? m.normalize('NFKC') : m; });
     s = s.replace(KANA_MARK, function (m) { return m.normalize ? m.normalize('NFC') : m; });
     return s.replace(/[\s　]+/g, '');
   }
 
   /* ── 画数 ──
-     字ごとに { c: 書いた字, u: 数えた字(旧字体モードで直したとき), n: 画数, kind: 'kanji'|'kana'|'rep' }。
-     表に無い字は unknown に入れる(その字の画数は 0 で items に残す) */
-  function count(str, kyuji) {
+     字ごとに { c: 書いた字, u: 数えた字(旧字体モードで直したとき・英字は大文字), n: 画数, kind: 'kanji'|'kana'|'rep'|'latin'|'digit'|'skip' }。
+     表に無い字は unknown に入れる(その字の画数は 0 で items に残す)。skipSym が true のときは、記号を 'skip'(0画・数えない)にする */
+  function count(str, kyuji, skipSym) {
     need();
     var list = chars(clean(str)), items = [], unknown = [], multi = [], i, c, prev = null, it;
     for (i = 0; i < list.length; i++) {
@@ -107,7 +134,9 @@
           if (has(D.KYM, c)) multi.push(c);
           it = { c: c, u: u, n: has(D.S, u) ? D.S[u][1] : D.S[c][1], kind: 'kanji' };
         } else it = { c: c, u: c, n: D.S[c][0], kind: 'kanji' };
-      }
+      } else if (has(DIGIT, c)) it = { c: c, u: c, n: DIGIT[c], kind: 'digit' };
+      else if (latinOf(c)) { var L = latinOf(c); it = { c: c, u: L, n: LATIN[L], kind: 'latin' }; }
+      else if (skipSym && SYM.test(c)) it = { c: c, u: c, n: 0, kind: 'skip' };
       if (!it) { unknown.push(c); it = { c: c, u: c, n: 0, kind: 'unknown' }; }
       items.push(it); prev = it;
     }
@@ -160,6 +189,8 @@
     if (compare) ps.push(Reading.para(K('lab.noteCompare'), 0.1, null, null));
     ps.push(Reading.para(K(kyuji ? 'lab.noteCountOld' : 'lab.noteCountNew'), 0.1, null, null));
     if (flags.kana) ps.push(Reading.para(K('lab.noteKana'), 0.1, null, null));
+    if (flags.latin) ps.push(Reading.para(K('lab.noteLatin'), 0.1, null, null));
+    if (flags.digit) ps.push(Reading.para(K('lab.noteDigit'), 0.1, null, null));
     if (flags.multi) ps.push(Reading.para(K('lab.noteKyujiMulti'), 0.1, null, null));
     if (flags.reisu) ps.push(Reading.para(K('lab.noteReisu'), 0.1, null, null));
     if (flags.over) ps.push(Reading.para(K('lab.noteOver81'), 0.1, null, null));
@@ -169,10 +200,16 @@
   }
 
   function flagsOf(partsList, k, multi) {
-    var f = { kana: false, reisu: false, over: false, multi: multi.length > 0 }, i, j, items;
+    var f = { kana: false, latin: false, digit: false, skip: false, reisu: false, over: false, multi: multi.length > 0 }, i, j, items, kd;
     for (i = 0; i < partsList.length; i++) {
       items = partsList[i];
-      for (j = 0; j < items.length; j++) if (items[j].kind !== 'kanji') f.kana = true;
+      for (j = 0; j < items.length; j++) {
+        kd = items[j].kind;
+        if (kd === 'kana' || kd === 'rep') f.kana = true;
+        else if (kd === 'latin') f.latin = true;
+        else if (kd === 'digit') f.digit = true;
+        else if (kd === 'skip') f.skip = true;
+      }
     }
     for (i = 0; i < k.length; i++) {
       if (k[i].reisu.sei || k[i].reisu.mei) f.reisu = true;
@@ -203,6 +240,18 @@
     input = input || {}; ctx = ctx || {};
     var kyuji = input.kyuji != null ? !!input.kyuji : !!(ctx.settings && ctx.settings.kyuji);
     var sei, meis, used, i;
+    if (mode === 'handle') {
+      var raw = clean(input.handle);
+      used = { handle: raw, kyuji: kyuji };
+      if (!raw) return { error: 'seimei.lab.errNeedHandle', chars: [], used: used };
+      if (chars(raw).length > MAX_HANDLE) return { error: 'seimei.lab.errHandleTooLong', chars: [], used: used };
+      var ch = count(raw, kyuji, true);
+      if (ch.unknown.length) return { error: 'seimei.lab.errUnknownChar', chars: uniq(ch.unknown), used: used };
+      var cnt = 0;
+      for (i = 0; i < ch.items.length; i++) if (ch.items[i].kind !== 'skip') cnt++;
+      if (!cnt) return { error: 'seimei.lab.errHandleNoCount', chars: [], used: used };
+      return { ok: true, mode: mode, kyuji: kyuji, used: used, items: ch.items, multi: uniq(ch.multi) };
+    }
     if (mode === 'name') {
       var nm = input.name;
       if (!nm || (!clean(nm.sei) && !clean(nm.mei))) nm = input.profile && input.profile.name ? input.profile.name : nm;
@@ -264,6 +313,37 @@
     return { v: 1, method: ID, mode: 'name', at: ctx.now != null ? ctx.now : Date.now(), period: null, input: p.used, data: data, blocks: blocks, signs: sg, score: Reading.scoreOf(sg) };
   }
 
+  /* ハンドルネーム: 区切りが無いので、全部の画数(総格)の数と、その一の位の五行だけを読む */
+  function runHandle(p, ctx) {
+    var raw = sum(nums(p.items)), num = fold81(raw), el = ELEMS[elemOfDigit(raw)];
+    var blocks = [Reading.block('overview', K('lab.blockOverview'), [], 'handle')];
+    blocks.push(Reading.block('so', K('lab.hKaku_so'), [
+      para('handle.so', W_HANDLE.frame, null),
+      para('num.' + num, W_HANDLE.num, toneOf(num))
+    ], null, { n: raw }));
+    blocks.push(Reading.block('gyo', K('lab.blockGyo'), [para('gyo.' + el, W_HANDLE.gyo, null)], null, null));
+    var f = flagsOf([p.items], [], p.multi);
+    f.over = raw > 81;
+    var ps = [Reading.para(K('lab.noteHandle'), 0.1, null, null)];
+    var hasKanji = p.items.some(function (x) { return x.kind === 'kanji'; });
+    if (hasKanji) ps.push(Reading.para(K(p.kyuji ? 'lab.noteCountOld' : 'lab.noteCountNew'), 0.1, null, null));
+    if (f.kana) ps.push(Reading.para(K('lab.noteKana'), 0.1, null, null));
+    if (f.latin) ps.push(Reading.para(K('lab.noteLatin'), 0.1, null, null));
+    if (f.digit) ps.push(Reading.para(K('lab.noteDigit'), 0.1, null, null));
+    if (f.skip) ps.push(Reading.para(K('lab.noteSkip'), 0.1, null, null));
+    if (f.multi) ps.push(Reading.para(K('lab.noteKyujiMulti'), 0.1, null, null));
+    if (f.over) ps.push(Reading.para(K('lab.noteOver81'), 0.1, null, null));
+    ps.push(Reading.para(K('lab.noteGyo'), 0.1, null, null));
+    ps.push(Reading.para(K('lab.noteOrigin'), 0.1, null, null));
+    blocks.push(Reading.block('method', K('lab.blockMethod'), ps, null));
+    var sg = emptySigns(), elc = { system: 'east', wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
+    sg.themes.general = toneOf(num);
+    elc[el] = 1;
+    sg.element = elc;
+    var data = { kyuji: p.kyuji, items: p.items, raw: { so: raw }, num: { so: num }, gyo: el, multi: p.multi, handle: true };
+    return { v: 1, method: ID, mode: 'handle', at: ctx.now != null ? ctx.now : Date.now(), period: null, input: p.used, data: data, blocks: blocks, signs: sg, score: Reading.scoreOf(sg) };
+  }
+
   function runCompare(p, ctx) {
     var cands = [], i, j;
     for (i = 0; i < p.meis.length; i++) cands.push(stat(p.sei, p.meis[i]));
@@ -290,6 +370,7 @@
     ctx = ctx || {};
     var p = prepare(mode, input, ctx);
     if (!p.ok) throw userError(p.error, p.chars, ctx);
+    if (mode === 'handle') return runHandle(p, ctx);
     return mode === 'name' ? runName(p, ctx) : runCompare(p, ctx);
   }
 
@@ -297,13 +378,14 @@
   function form(mode) {
     if (mode === 'name') return [{ id: 'name', type: 'name', label: K('lab.f_name') }];
     if (mode === 'compare') return [{ id: 'names', type: 'names', label: K('lab.f_names'), max: MAX_CAND }];
+    if (mode === 'handle') return [{ id: 'handle', type: 'text', label: K('lab.f_handle'), max: MAX_HANDLE, ph: K('lab.ph_handle'), note: K('lab.noteHandleForm') }];
     throw new Error('FukugoM.seimei: 知らない占い方 ' + mode);
   }
 
   return {
     id: ID,
     modes: MODES.slice(),
-    needs: { name: ['name'], compare: ['names'] },
+    needs: { name: ['name'], compare: ['names'], handle: ['handle'] },
     form: form,
     load: load,
     run: run,
@@ -320,6 +402,9 @@
     ELEMS: ELEMS.slice(),
     KAKU: KAKU.slice(),
     MAX_CAND: MAX_CAND,
-    MAX_LEN: MAX_LEN
+    MAX_LEN: MAX_LEN,
+    MAX_HANDLE: MAX_HANDLE,
+    LATIN: LATIN,
+    DIGIT: DIGIT
   };
 });

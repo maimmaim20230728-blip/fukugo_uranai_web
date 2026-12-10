@@ -9,11 +9,11 @@
    ・画面に触らない。Node の試験で動く。古い WebView(Chrome 51 程度)でも動くように、var と function だけで書く。 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./reading.js'), require('./period.js'), require('./astro.js'), function (id) { return require('./m_' + id + '.js'); });
+    module.exports = factory(require('./reading.js'), require('./period.js'), require('./astro.js'), function (id) { return require('./m_' + id + '.js'); }, require('./keep.js'));
   } else {
-    root.FukugoCombo = factory(root.FukugoReading, root.FukugoPeriod, root.FukugoAstro, function (id) { return root.FukugoM && root.FukugoM[id] ? root.FukugoM[id] : null; });
+    root.FukugoCombo = factory(root.FukugoReading, root.FukugoPeriod, root.FukugoAstro, function (id) { return root.FukugoM && root.FukugoM[id] ? root.FukugoM[id] : null; }, root.FukugoKeep);
   }
-})(this, function (Reading, Period, Astro, loadEngine) {
+})(this, function (Reading, Period, Astro, loadEngine, Keep) {
   'use strict';
   var K = 'combo.';
   var THEMES = Reading.THEMES;
@@ -109,7 +109,7 @@
       return f;
     }
     if (preset === 'yume') {
-      var w = engField('dream', 'words', 'words') || { id: 'words', type: 'words', max: 3 };
+      var w = engField('dream', 'words', 'words') || { id: 'words', type: 'words', max: 7 };
       w.label = K + 'lab.f_words';
       f.push(w);
       f.push({ id: 'date', type: 'date', label: K + 'lab.f_dreamDate', optional: true, note: K + 'lab.noteDreamDate' });
@@ -138,7 +138,7 @@
     if (custom && has(picks, 'iching')) f.push({ id: 'how', type: 'choice', label: K + 'lab.f_how', options: [{ v: 'yarrow', label: K + 'lab.how_yarrow' }, { v: 'coins', label: K + 'lab.how_coins' }], def: 'yarrow' });
     if (custom && has(picks, 'seimei')) f.push({ id: 'name', type: 'name', label: K + 'lab.f_name', optional: true, note: K + 'lab.noteNameFromProfile' });
     if (custom && has(picks, 'blood')) f.push({ id: 'blood', type: 'blood', label: K + 'lab.f_blood', optional: true, note: K + 'lab.noteBloodFromProfile' });
-    if (custom && has(picks, 'dream')) { var w2 = engField('dream', 'words', 'words') || { id: 'words', type: 'words', max: 3 }; w2.label = K + 'lab.f_words'; f.push(w2); }
+    if (custom && has(picks, 'dream')) { var w2 = engField('dream', 'words', 'words') || { id: 'words', type: 'words', max: 7 }; w2.label = K + 'lab.f_words'; f.push(w2); }
     return f;
   }
 
@@ -183,7 +183,7 @@
     else if (id === 'blood') {
       mi.profile = ci.profile || null; mi.blood = ci.blood || null; mi.geno = 'none';
       if (m.mode === 'aisho') { mi.profile2 = ci.profile2 || null; mi.blood2 = ci.blood2 || null; mi.geno2 = 'none'; }
-    } else if (id === 'dream') mi.words = (ci.words || []).slice(0, 3);
+    } else if (id === 'dream') mi.words = (ci.words || []).slice(0, 7);
     return mi;
   }
   /* その期間で使えない理由(使えるなら null) */
@@ -428,6 +428,60 @@
   }
 
   /* ── 占う ── */
+  /* ── 総合の運勢(0.5.0。ヒロさん「複数の結果からひとつの文章で運勢を表現」) ──
+     重ねた結果から、前もって書いた文をつないで1段落にする(AI は使わない。差しこむのは日付の {d} だけ)。
+       書き出し sum.open.<帯0〜4>.<day・week・month・long>(点数が無いときは sum.open.none)
+       → いちばん強く重なったテーマ sum.lead.<テーマ>.<up|care>(重なりが無ければ、点数のテーマの棒でいちばん離れたもの。それも無ければ sum.even)
+       → 2番目に重なったテーマ sum.also.<テーマ>.<up|care>(あれば)
+       → 分かれたテーマ sum.split.<テーマ>(あれば。上と同じテーマは除く)
+       → 重なった日 sum.date.<up|care>(あれば)
+       → 結び sum.close.<帯>(点数が無いときは sum.close.none)
+     言い回しは型ごとに SUM_N 通り。どれを使うかは占った時刻から決める(開き直しても同じ文。乱数は使わない)。
+     相性・名前の組み合わせ(人そのもの)には出さない。 */
+  var SUM_N = { open: 4, lead: 4, also: 3, split: 3, date: 3, even: 3, close: 4 };
+  var SPAN_OF = { day: 'day', week: 'week', month: 'month', long: 'long' };
+  var LEAD_MIN = 8;   // 重なりが無いとき、テーマの点が 50 から8点以上離れていれば、そのテーマを先に書く
+  /* 期間の長さの4つの分け方(書き出しの文の言い回しに使う): 1日・1週ほど・1か月ほど・それより長い */
+  function spanOf(period) {
+    if (!period) return 'day';
+    var k = period.kind, len = period.end - period.start;
+    if (k === 'halfday' || k === 'today' || k === 'tomorrow') return 'day';
+    if (k === 'week') return 'week';
+    if (k === 'month') return 'month';
+    if (k !== 'custom') return 'long';
+    return len <= 1.5 * Period.DAY ? 'day' : len <= 10 * Period.DAY ? 'week' : len <= 62 * Period.DAY ? 'month' : 'long';
+  }
+  function pickN(seed, slot, n) { var x = (seed + slot * 7919) % 2147483647; x = (x * 48271) % 2147483647; return x % n; }
+  function summaryOf(preset, ov, dates, score, period, at) {
+    if (preset === 'aisho' || preset === 'namae') return null;
+    var seed = Math.floor((at || 0) / 1000) % 2147483647 || 1, out = [], slot = 0;
+    function put(base, type, v) { out.push({ k: K + 'sum.' + base + '.' + pickN(seed, slot++, SUM_N[type]), v: v || null, type: type }); }
+    var band = score && typeof score.band === 'number' ? score.band : null;
+    if (band === null) put('open.none', 'open'); else put('open.' + band + '.' + spanOf(period), 'open');
+    var lead = ov.agree[0] || null, used = {};
+    if (!lead && score && score.themes) {
+      var best = null;
+      THEMES.forEach(function (th) {
+        var v = score.themes[th];
+        if (typeof v !== 'number') return;
+        var d = Math.abs(v - 50);
+        if (d >= LEAD_MIN && (!best || d > best.dd)) best = { th: th, d: v > 50 ? 1 : -1, dd: d };
+      });
+      lead = best;
+    }
+    if (lead) { put('lead.' + lead.th + '.' + (lead.d > 0 ? 'up' : 'care'), 'lead'); used[lead.th] = true; }
+    else if (!ov.split.length) put('even', 'even');
+    var also = null;
+    for (var i = 1; i < ov.agree.length && !also; i++) if (!used[ov.agree[i].th]) also = ov.agree[i];
+    if (also) { put('also.' + also.th + '.' + (also.d > 0 ? 'up' : 'care'), 'also'); used[also.th] = true; }
+    var sp = null;
+    for (var j = 0; j < ov.split.length && !sp; j++) if (!used[ov.split[j].th]) sp = ov.split[j];
+    if (sp) put('split.' + sp.th, 'split');
+    if (dates.length && period) put('date.' + (dates[0].d > 0 ? 'up' : 'care'), 'date', { at: dates[0].at, unit: period.unit });
+    if (band === null) put('close.none', 'close'); else put('close.' + band, 'close');
+    return out;
+  }
+
   function run(preset, ci, ctx) {
     ci = ci || {};
     ctx = ctx || {};
@@ -464,7 +518,12 @@
       var c2 = {};
       for (var k2 in mctx) if (mctx.hasOwnProperty(k2)) c2[k2] = mctx[k2];
       c2.period = needP ? mPeriod : null;
-      try { out.result = eng.run(m.mode, mi, c2); }
+      try {
+        /* 引く占い(タロット・易)は、ひとつずつ占ったときと同じ鍵で、最初の引きをそのまま読む(core/keep.js) */
+        if (eng.draws && Keep && H && H.fixedDraw) out.result = Keep.run(H, { method: m.id, mode: m.mode, input: mi, period: c2.period || null, now: now, tz: ctx.tz || Period.defaultTz() }, function (inp) { return eng.run(m.mode, inp, c2); });
+        else out.result = eng.run(m.mode, mi, c2);
+        if (out.result && out.result.keptAt) out.keptAt = out.result.keptAt;
+      }
       catch (e) { out.state = 'stop'; out.msg = e && e.user ? e.message : null; out.bug = !(e && e.user); if (!e || !e.user) out.err = String(e && e.message || e); return; }
       out.result.input = out.result.input || mi;
       // タロットと易: 同じ人・同じ期間・同じ占い方の最初の引き(第1段と同じ鍵)
@@ -529,8 +588,9 @@
 
     var inp = clone(ci);
     if (inp) { delete inp.engines; }
+    var summary = (lens.length >= 2 || (score && lens.length >= 1)) ? summaryOf(preset, ov, dates, score, period, now) : null;
     return {
-      v: 1, method: 'combo', mode: preset, at: now, period: period, input: inp,
+      v: 1, method: 'combo', mode: preset, at: now, period: period, input: inp, summary: summary,
       data: { members: members.map(function (m) { var o = {}; for (var x in m) if (m.hasOwnProperty(x) && x !== 'firstSigns' && x !== 'firstOld') o[x] = m[x]; return o; }), extra: extra },
       blocks: blocks, signs: null, score: score
     };
@@ -550,6 +610,22 @@
     for (i = 0; i < EL_EAST.length; i++) out.push(K + 'el.east.' + EL_EAST[i], K + 'namae.fill.' + EL_EAST[i], K + 'namae.same.' + EL_EAST[i]);
     out.push(K + 'namae.none');
     ['kango', 'hiwa', 'sei12', 'sei21', 'koku12', 'koku21'].forEach(function (x) { out.push(K + 'pair.' + x); });
+    return out.concat(sumKeys());
+  }
+  /* 総合の運勢の文のキー(ひとことは無い。1文ずつ) */
+  function sumKeys() {
+    var out = [], v, b, i;
+    function n(base, type) { for (v = 0; v < SUM_N[type]; v++) out.push(K + 'sum.' + base + '.' + v); }
+    for (b = 0; b < 5; b++) for (var sp in SPAN_OF) n('open.' + b + '.' + sp, 'open');
+    n('open.none', 'open');
+    for (i = 0; i < THEMES.length; i++) {
+      n('lead.' + THEMES[i] + '.up', 'lead'); n('lead.' + THEMES[i] + '.care', 'lead');
+      n('also.' + THEMES[i] + '.up', 'also'); n('also.' + THEMES[i] + '.care', 'also');
+      n('split.' + THEMES[i], 'split');
+    }
+    n('date.up', 'date'); n('date.care', 'date'); n('even', 'even');
+    for (b = 0; b < 5; b++) n('close.' + b, 'close');
+    n('close.none', 'close');
     return out;
   }
 
@@ -558,6 +634,6 @@
     DIR_MIN: DIR_MIN, BOOST_MIN: BOOST_MIN,
     roleOf: roleOf, membersOf: membersOf, usesPeriod: usesPeriod, needsProfile: needsProfile, form: form, check: check, run: run,
     memberInput: memberInput, firstKey: firstKey, fromScore: fromScore, combineVals: combineVals, dominant: dominant, pairRel: pairRel,
-    overlayDirs: overlayDirs, overlayDates: overlayDates, overlayElements: overlayElements, allKeys: allKeys
+    overlayDirs: overlayDirs, overlayDates: overlayDates, overlayElements: overlayElements, allKeys: allKeys, sumKeys: sumKeys, summaryOf: summaryOf, spanOf: spanOf, SUM_N: SUM_N
   };
 });

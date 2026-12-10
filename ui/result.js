@@ -188,7 +188,8 @@
         }
         var again = '<div class="r-actions"><a class="btn sub" href="#/m/' + esc(id) + '/' + esc(res.mode) + '">' + esc(t(eng && eng.draws ? 'ui.drawAgain' : 'ui.runAgain')) + '</a>' +
           '<a class="link-btn" href="#/history">' + esc(t('ui.toHistory')) + '</a></div>';
-        main.innerHTML = head + lens + panel('result', '', scoreHtml + body) + again;
+        if (eng && eng.draws) again += againNote(id, res);
+        main.innerHTML = head + lens + panel('result', '', keptNote(id, res) + scoreHtml + body) + again + A.backBottom();
         A.frameAll(main);
         A.all(main, '.len').forEach(function (b) {
           on(b, 'click', function () { Store.setSetting('length', b.getAttribute('data-len')); render(); });
@@ -203,5 +204,17 @@
     });
   };
 
-  A.R = { chipsHtml: chipsHtml, unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
+  /* 最初の引きをそのまま読んでいるときの一言(core/keep.js が keptAt を付ける) */
+  function keptNote(method, res) {
+    if (!res || !res.keptAt) return '';
+    var k = method === 'iching' ? 'ui.keptIching' : (res.period ? 'ui.keptTarot' : 'ui.keptTarotDay');
+    return '<p class="note center kept">' + esc(t(k, { d: A.fmtDateTime(res.keptAt, (res.period && res.period.tz) || undefined) })) + '</p>';
+  }
+  /* 「もう一度引く」の下の一言(タロットと易) */
+  function againNote(method, res) {
+    if (method === 'iching') return '<p class="note center">' + esc(t('ui.againIching')) + '</p>';
+    if (method === 'tarot') return '<p class="note center">' + esc(t(res && res.period ? 'ui.againTarot' : 'ui.againTarotDay')) + '</p>';
+    return '';
+  }
+  A.R = { keptNote: keptNote, againNote: againNote, chipsHtml: chipsHtml, unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
 })();

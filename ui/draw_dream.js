@@ -1,6 +1,6 @@
 /* そよぎ式・複合占い 夢占いの絵(FukugoDraw.dream)
    ・結果(core/m_dream.js)の data から、言葉の札(月の紋・見出し・分類とテーマ・入れた言葉・ほかの候補)、見つからなかった言葉、注意書きを HTML の文字で返す。
-   ・vis の名前: 'word:0'〜'word:2'(入れた順の番号)・'notfound'・'note'。
+   ・vis の名前: 'word:0'〜'word:6'(入れた順の番号)・'notfound'・'note'。
    ・同じ言葉を2回入れた結果(data.words に dup)の 'note' には、先に「同じ言葉は1つにまとめました」の一行を出す。
    ・インラインの style 属性は使わない(Content-Security-Policy のため)。クラスは css/m_dream.css。
    ・文は ctx.t で引く。人が入れた言葉と辞書の見出しは、必ず ctx.esc で包む。
@@ -51,7 +51,7 @@
     var list = result.data.words;
     for (var i = 0; i < list.length; i++) {
       var w = list[i];
-      if (w.id) continue;
+      if (w.id || w.feel) continue;   // 夢の印象として読んだ言葉は「見つからなかった」に入れない(0.5.0)
       out += '<div class="dr-nf-item"><span class="dr-q">' + esc(w.q) + '</span>';
       if (w.cands && w.cands.length) out += '<p class="dr-alts"><span class="dr-k">' + esc(t('dream.lab.cands')) + '</span>' + chips(w.cands, esc) + '</p>';
       else out += '<p class="dr-none">' + esc(t('dream.lab.noCands')) + '</p>';

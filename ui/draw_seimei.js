@@ -25,7 +25,8 @@
       it = items[i];
       s += '<span class="sm-cell"><span class="sm-ch">' + esc(it.c) + '</span>' +
         (it.u !== it.c ? '<span class="sm-conv">' + esc('→' + it.u) + '</span>' : '') +
-        '<span class="sm-n">' + esc(String(it.n)) + '<span class="sm-u">' + esc(t(K('lab.strokeUnit'))) + '</span></span></span>';
+        (it.kind === 'skip' ? '<span class="sm-n sm-x">' + esc(t(K('lab.skip'))) + '</span></span>' :
+        '<span class="sm-n">' + esc(String(it.n)) + '<span class="sm-u">' + esc(t(K('lab.strokeUnit'))) + '</span></span></span>');
     }
     if (reisu) s += '<span class="sm-cell sm-rei" aria-hidden="true"><span class="sm-ch">+</span><span class="sm-n">1</span></span>';
     return s + '</span></span>';
@@ -61,6 +62,15 @@
     return '<p class="sm-note">' + esc(t(K('lab.noteShort'))) + ' ' + esc(t(K(d.kyuji ? 'lab.kyujiOn' : 'lab.kyujiOff'))) + '</p>';
   }
 
+  /* ハンドルネーム(0.5.0 から): 字の並びと、総格と、名前全体の五行。数えなかった記号は「数えない」と添える */
+  function handle(d, t, esc) {
+    var s = '<div class="sm-name">' + part(t(K('lab.handleName')), d.items, false, t, esc) + '</div><ul class="sm-kaku">';
+    s += '<li class="sm-k"><span class="sm-kn">' + esc(t(K('lab.kaku_so'))) + '</span><span class="sm-kv">' + esc(String(d.raw.so)) + '<span class="sm-u">' + esc(t(K('lab.strokeUnit'))) + '</span></span>' +
+      (d.num.so !== d.raw.so ? '<span class="sm-fold">' + esc('→' + String(d.num.so)) + '</span>' : '') + '</li>';
+    s += '<li class="sm-k"><span class="sm-kn">' + esc(t(K('lab.gyoShort'))) + '</span><span class="sm-kv">' + esc(t(K('lab.gogyo_' + d.gyo))) + '</span></li>';
+    return s + '</ul>';
+  }
+
   function joined(items) { var s = '', i; for (i = 0; i < items.length; i++) s += items[i].c; return s; }
 
   /* 候補の表。入れた順のまま。色や印で差を付けない */
@@ -84,6 +94,9 @@
     var d = (result && result.data) || {};
     if (vis === 'kaku' && d.raw && d.sei && d.mei) {
       return '<div class="sm-fig">' + nameRow(d.sei, d.mei, d.reisu, t, esc) + kakuRow(d, t, esc) + foot(d, t, esc) + '</div>';
+    }
+    if (vis === 'handle' && d.items && d.raw) {
+      return '<div class="sm-fig">' + handle(d, t, esc) + foot(d, t, esc) + '</div>';
     }
     if (vis === 'sansai' && d.sansai) {
       return '<div class="sm-fig">' + sansai(d, t, esc) + '</div>';

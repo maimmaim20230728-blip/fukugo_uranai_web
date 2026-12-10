@@ -44,3 +44,6 @@
 .c-mh > svg { width: 30px; height: 30px; margin-right: 8px; color: var(--gold); -webkit-flex-shrink: 0; flex-shrink: 0; }
 .c-mh small { display: block; font-size: 12px; color: var(--text-dim); }
 .c-mh-v { margin-left: auto; font-size: 18px; color: var(--gold-soft); }
+/* 総合の運勢(0.5.0) */
+.c-sum { margin-top: 14px; padding: 12px 14px; border: 1px solid rgba(217, 183, 108, 0.35); border-radius: 12px; }
+.c-sum-p { line-height: 1.95; }

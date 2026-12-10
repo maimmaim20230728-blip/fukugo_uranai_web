@@ -30,7 +30,8 @@ a.btn { display: table; }
 .privacy-note.privacy-line { background: none; border: 0; padding: 0; text-align: center; }
 .foot-link { color: var(--text-dim); }
 .plist, .hlist, .place-list { list-style: none; margin: 0; padding: 0; }
-.plist li a { display: block; padding: 10px 4px; border-bottom: 1px dotted rgba(217, 183, 108, 0.28); color: var(--text); text-decoration: none; }
+.plist li { border-bottom: 1px dotted rgba(217, 183, 108, 0.28); }
+.plist li a { display: block; padding: 10px 4px 2px; color: var(--text); text-decoration: none; }
 .pl-name { display: block; font-family: var(--serif); color: var(--gold-soft); font-size: 17px; }
 .pl-sub { display: block; font-size: 13px; color: var(--text-dim); }
 .hlist li { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-bottom: 1px dotted rgba(217, 183, 108, 0.28); }
@@ -163,3 +164,9 @@ a.btn { display: table; }
 .vol-in::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--gold-deep), var(--gold)); border: 1px solid rgba(217, 183, 108, 0.45); }
 .vol-in::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); border: 2px solid var(--night-0); box-shadow: 0 0 10px var(--gold-glow); }
 .vol-v { min-width: 3.4em; text-align: right; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.r-back { text-align: center; margin: 18px 0 4px; }
+/* 生まれの情報は押すと見える(0.5.0) */
+.pl-peek-row { padding: 0 4px 8px; }
+.pl-peek { font-size: 13px; }
+.pl-peek-row .pl-sub { margin-top: 2px; }
+.birth-peek { margin: 4px 0 14px; }
