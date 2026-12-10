@@ -1,0 +1,127 @@
+/* タロットの絵の見た目(ui/draw_tarot.js)と、自分を表すカードを選ぶ欄(ui/form.js の card)。
+   ・色は css/theme.css の変数だけ(直書きしない)。動きは transform と opacity だけ。動きを減らす設定のときは動かさない。
+   ・古い WebView(Chrome 51 程度)でも崩れないよう、grid・gap・inset・aspect-ratio・clamp は使わない。
+   ・ケルト十字の並べ方は Waite の図に合わせる。図では「自分を表すカード」が左を向くので、6(これの前)は左・5(これの後ろ)は右。
+     5と6を入れ替えたいときは、下の .tr-bc .tr-p5 と .tr-bc .tr-p6 の left を入れ替える。 */
+.tr-fig { margin: 4px 0 10px; }
+.tr-q { margin: 0 0 12px; text-align: center; font-size: 14px; color: var(--text-dim); }
+.tr-qk { margin-right: 0.4em; color: var(--gold); letter-spacing: 0.1em; }
+
+/* 自分を表すカード */
+.tr-sig { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; margin: 0 0 12px; }
+.tr-mini { display: block; width: 44px; margin-right: 10px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.tr-mini img { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px var(--panel-edge); }
+.tr-sigtext { display: block; text-align: left; }
+.tr-sigk { display: block; font-size: 12px; color: var(--gold); letter-spacing: 0.08em; }
+.tr-sign { display: block; font-family: var(--serif); font-size: 16px; color: var(--gold-soft); }
+
+/* ── カード1枚(めくれる) ── */
+.tr-card { position: relative; width: 100%; padding-top: 168%; }
+.tr-btn {
+  position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; margin: 0; padding: 0;
+  font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+  -webkit-perspective: 800px; perspective: 800px;
+}
+.tr-btn:focus { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
+.tr-in {
+  display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  -webkit-transform-style: preserve-3d; transform-style: preserve-3d;
+  -webkit-transition: -webkit-transform 0.8s cubic-bezier(0.3, 0.7, 0.3, 1); transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.tr-card.open .tr-in { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); }
+.tr-face {
+  display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 6px; overflow: hidden;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  box-shadow: 0 6px 14px var(--night-0), 0 0 0 1px var(--panel-edge);
+}
+.tr-face img { display: block; width: 100%; height: 100%; }
+.tr-front { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); background: var(--night-2); }
+.tr-front img { object-fit: cover; }
+.tr-card.rev .tr-front img { -webkit-transform: rotate(180deg); transform: rotate(180deg); }
+.tr-no {
+  position: absolute; top: -6px; left: -6px; z-index: 3; width: 20px; height: 20px; border-radius: 50%;
+  font-size: 12px; line-height: 20px; text-align: center; color: var(--night-0); background: var(--gold); pointer-events: none;
+}
+
+/* ── 横並び(1枚・3枚・二者択一) ── */
+.tr-row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; margin: 0 -6px 12px; }
+.tr-slot { padding: 0 6px; text-align: center; }
+.tr-row-one .tr-slot { width: 46%; max-width: 190px; }
+.tr-row-three .tr-slot { width: 33.333%; max-width: 150px; }
+.tr-row-two .tr-slot { width: 40%; max-width: 160px; }
+.tr-cap { margin-top: 8px; font-size: 13px; line-height: 1.5; }
+.tr-cap-pos { display: block; font-family: var(--serif); font-size: 13px; color: var(--gold-soft); letter-spacing: 0.06em; }
+.tr-cap-name { color: var(--text); }
+.tr-cap .tr-cap-name { display: block; }
+.tr-cap-dir { display: block; font-size: 12px; color: var(--gold); }
+.tr-onecap .tr-cap-dir { display: inline; margin-left: 0.3em; }
+.tr-heads { display: -webkit-box; display: -webkit-flex; display: flex; margin: 0 0 8px; }
+.tr-head { display: block; width: 50%; text-align: center; font-family: var(--serif); font-size: 15px; color: var(--gold-soft); letter-spacing: 0.08em; }
+
+/* ── 場所の決まった並び(ケルト十字・ホロスコープ展開) ── */
+.tr-board { position: relative; width: 100%; margin: 0 auto 12px; }
+.tr-board .tr-slot { position: absolute; padding: 0; }
+.tr-bc { max-width: 420px; padding-top: 137%; }
+.tr-bc .tr-slot { width: 19%; }
+.tr-bh { max-width: 420px; padding-top: 130%; }
+.tr-bh .tr-slot { width: 14%; }
+.tr-bc .tr-p1 { left: 27.5%; top: 38.32%; }
+.tr-bc .tr-p2 { left: 27.5%; top: 38.32%; }
+.tr-bc .tr-p3 { left: 27.5%; top: 12.77%; }
+.tr-bc .tr-p4 { left: 27.5%; top: 63.87%; }
+.tr-bc .tr-p5 { left: 55%; top: 38.32%; }
+.tr-bc .tr-p6 { left: 0%; top: 38.32%; }
+.tr-bc .tr-p7 { left: 78%; top: 76.64%; }
+.tr-bc .tr-p8 { left: 78%; top: 51.09%; }
+.tr-bc .tr-p9 { left: 78%; top: 25.55%; }
+.tr-bc .tr-p10 { left: 78%; top: 0%; }
+.tr-bc .tr-cross { z-index: 2; -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+.tr-bh .tr-p1 { left: 2%; top: 40.95%; }
+.tr-bh .tr-p2 { left: 7.49%; top: 60.95%; }
+.tr-bh .tr-p3 { left: 22.5%; top: 75.59%; }
+.tr-bh .tr-p4 { left: 43%; top: 80.95%; }
+.tr-bh .tr-p5 { left: 63.5%; top: 75.59%; }
+.tr-bh .tr-p6 { left: 78.51%; top: 60.95%; }
+.tr-bh .tr-p7 { left: 84%; top: 40.95%; }
+.tr-bh .tr-p8 { left: 78.51%; top: 20.95%; }
+.tr-bh .tr-p9 { left: 63.5%; top: 6.31%; }
+.tr-bh .tr-p10 { left: 43%; top: 0.95%; }
+.tr-bh .tr-p11 { left: 22.5%; top: 6.31%; }
+.tr-bh .tr-p12 { left: 7.49%; top: 20.95%; }
+.tr-bh .tr-p13 { left: 43%; top: 40.95%; }
+
+/* 位置と札の一覧 */
+.tr-legend { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.tr-li { padding: 4px 0; border-bottom: 1px dotted var(--panel-edge); }
+.tr-lpos { color: var(--text-dim); }
+.tr-lcard { color: var(--gold-soft); }
+.tr-hint { margin: 10px 0 0; text-align: center; font-size: 12px; color: var(--text-dim); }
+
+/* 位置ごとのまとまりの中の小さな1枚(tr-one など並べ方の名前は、並べ方の枠 tr-fig の印に使うので、ここでは使わない) */
+.tr-minirow { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 0 0 8px; }
+.tr-thumb { display: block; width: 52px; margin-right: 10px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.tr-thumb img { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px var(--panel-edge); }
+.tr-thumb.rev img { -webkit-transform: rotate(180deg); transform: rotate(180deg); }
+.tr-onecap { font-size: 14px; }
+
+/* ── 混ぜる動き ── */
+.tr-shuffle .tr-in { -webkit-animation: tr-shuffle 0.6s ease-in-out 2; animation: tr-shuffle 0.6s ease-in-out 2; }
+@-webkit-keyframes tr-shuffle { 0%, 100% { -webkit-transform: translateY(0); } 50% { -webkit-transform: translateY(-8px) rotate(-3deg); } }
+@keyframes tr-shuffle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px) rotate(-3deg); } }
+
+/* ── 自分を表すカードを選ぶ欄(ui/form.js の欄の種類 card) ── */
+.chips.cardpick { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+.chip.cpick {
+  display: block; -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 74px; min-height: 0; padding: 4px; border-radius: 8px;
+  text-align: center; font-size: 11px; line-height: 1.3;
+}
+.cpick img { display: block; width: 100%; height: auto; margin-bottom: 3px; border-radius: 3px; }
+.cpick img, .cpick .cpick-name { pointer-events: none; }   /* 押したところが、ボタンそのものになるように(ui/form.js はボタンの押しを見ている) */
+.chip.cpick-none { min-height: 110px; padding-top: 40px; }
+.chip.cpick .cpick-name { display: block; }
+
+/* 動きを減らす */
+@media (prefers-reduced-motion: reduce) {
+  .tr-shuffle .tr-in { -webkit-animation: none !important; animation: none !important; }
+  .tr-in { -webkit-transition: none !important; transition: none !important; }
+}

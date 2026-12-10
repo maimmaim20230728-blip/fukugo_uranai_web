@@ -1,0 +1,20 @@
+Place data (data/cities.json)
+
+This work contains data from GeoNames (https://www.geonames.org/),
+licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Source files (https://download.geonames.org/export/dump/):
+  cities15000.zip, JP.zip, alternateNamesV2.zip, admin1CodesASCII.txt, countryInfo.txt
+
+Changes made by Soyogi Lab (the data was modified):
+  - Selected only cities with population of 15,000 or more, plus Japanese municipalities
+    (cities, towns, villages, and the 23 special wards of Tokyo; counties and wards of
+    designated cities are excluded).
+  - Merged duplicate Japanese entries, kept names in 12 languages (ja, en, zh, hi, ru, bn,
+    es, mr, ta, fr, pt, th), dropped historic and colloquial names.
+  - Rounded coordinates to 4 decimals, population to units of 100,
+    and converted everything into one compact JSON format.
+  - Added hiragana readings for Japanese places for searching.
+
+(場所のデータ: GeoNames, CC BY 4.0。上のとおり、絞り込みと形の変換などの変更を加えています。)

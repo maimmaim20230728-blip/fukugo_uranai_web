@@ -1,0 +1,97 @@
+/* そよぎ式・複合占い 宿曜の絵の見た目(ui/draw_sukuyo.js)
+   ・色は css/theme.css の変数だけ(rgba や # の直書きもしない)。よい日は金、ほかは落ち着いた線(怖がらせる色は使わない)。動きなし。
+   ・古い WebView(Chrome 51 程度)でも崩れないよう、grid・gap・inset・aspect-ratio・clamp は使わない。 */
+.sk { margin: 4px 0 10px; }
+
+/* ── 宿の名札 ── */
+.sk-two { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; margin: 0 -4px; }
+.sk-plate { margin: 4px; padding: 10px 14px 8px; min-width: 120px; text-align: center; border-radius: 10px; border: 1px solid var(--panel-edge); background: var(--panel); }
+.sk-who { font-size: 12px; color: var(--gold); letter-spacing: 0.1em; }
+.sk-name { font-family: var(--serif); font-size: 40px; line-height: 1.4; letter-spacing: 0.08em; color: var(--gold-soft); }
+.sk-suf { margin-left: 4px; font-size: 16px; color: var(--text-dim); letter-spacing: 0; }
+.sk-yomi { font-size: 13px; color: var(--text-dim); letter-spacing: 0.1em; }
+.sk-lunar { margin-top: 4px; font-size: 12px; color: var(--text-dim); }
+.sk > .sk-plate { display: block; width: 180px; margin: 4px auto; }
+
+/* ── 二十七宿の輪(SVG の文字と線は CSS で色を付ける) ── */
+.sk-ring { display: block; width: 100%; max-width: 340px; height: auto; margin: 8px auto 4px; }
+.sk-circ { fill: none; stroke: var(--panel-edge); stroke-width: 1; }
+.sk-circ-in { opacity: 0.55; }
+.sk-chord { stroke: var(--gold); stroke-width: 1.2; opacity: 0.8; }
+.sk-mark { stroke-width: 1.5; }
+.sk-mark-a { fill: var(--gold-deep); stroke: var(--gold-soft); }
+.sk-mark-b { fill: var(--violet); stroke: var(--star); }
+.sk-mark-ab { fill: var(--gold-deep); stroke: var(--star); stroke-width: 2.5; }
+.sk-sn { font-family: var(--serif); font-size: 17px; fill: var(--text); }
+.sk-sn-a { fill: var(--moon); font-weight: 600; }
+.sk-sn-b { fill: var(--moon); font-weight: 600; }
+.sk-rn { font-size: 13px; fill: var(--text-dim); }
+.sk-rn.sk-top { fill: var(--gold-soft); font-weight: 600; }
+.sk-rn.sk-good { fill: var(--gold); }
+.sk-rn.sk-quiet { fill: var(--text-dim); }
+.sk-rn.sk-care { fill: var(--text-dim); opacity: 0.8; }
+.sk-rn.sk-mid { fill: var(--text); }
+.sk-rn.sk-neutral { fill: var(--text); }
+.sk-center { font-family: var(--serif); font-size: 44px; fill: var(--gold-soft); }
+
+/* ── 二人の関係 ── */
+.sk-rel { margin: 6px 0 0; text-align: center; }
+.sk-view { margin: 4px 0; font-size: 14px; color: var(--text); }
+.sk-view span { margin-right: 8px; color: var(--text-dim); }
+.sk-badge { display: inline-block; min-width: 2.2em; padding: 0 8px; border-radius: 12px; border: 1px solid var(--panel-edge); font-family: var(--serif); font-size: 16px; font-weight: normal; line-height: 1.6; color: var(--text); background: var(--panel); }
+.sk-badge.sk-top { border-color: var(--gold-soft); color: var(--gold-soft); }
+.sk-badge.sk-good { color: var(--gold); }
+.sk-badge.sk-quiet, .sk-badge.sk-care { color: var(--text-dim); }
+.sk-badge.sk-mid { color: var(--text); }
+.sk-badge.sk-neutral { color: var(--text); }
+.sk-group { margin: 8px 0 0; font-size: 14px; }
+.sk-grp { font-family: var(--serif); font-size: 18px; letter-spacing: 0.15em; color: var(--gold-soft); }
+.sk-dist { margin-left: 10px; font-size: 13px; color: var(--text-dim); }
+
+/* ── 日の宿: 本命宿の見出し ── */
+.sk-mine { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--text-dim); }
+.sk-mine b, .sk-mine-n { margin-left: 8px; font-family: var(--serif); font-size: 18px; font-weight: normal; letter-spacing: 0.1em; color: var(--gold-soft); }
+
+/* ── 半日〜今日: 大きな札 ── */
+.sk-cards { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; margin: 0 -6px; }
+.sk-card { width: 46%; min-width: 130px; margin: 6px; padding: 12px 8px 10px; text-align: center; border-radius: 10px; border: 1px solid var(--panel-edge); background: var(--panel); }
+.sk-card-date { font-size: 14px; color: var(--text-dim); }
+.sk-card-wd { margin-left: 6px; font-size: 12px; color: var(--gold); }
+.sk-card-star { font-family: var(--serif); font-size: 34px; letter-spacing: 0.1em; line-height: 1.5; color: var(--text); }
+.sk-card-yomi { font-size: 12px; color: var(--text-dim); letter-spacing: 0.1em; }
+.sk-card-rel { margin-top: 6px; }
+.sk-card-lunar { margin-top: 6px; font-size: 12px; color: var(--text-dim); }
+.sk-card.sk-top { border-color: var(--gold-soft); box-shadow: 0 0 18px var(--gold-glow); }
+.sk-card.sk-top .sk-card-star { color: var(--gold-soft); }
+
+/* ── 月ごとの見出し ── */
+.sk-month { margin: 14px 0 6px; }
+.sk-month-h { font-family: var(--serif); font-size: 16px; letter-spacing: 0.1em; color: var(--gold-soft); margin: 0 0 6px; }
+
+/* ── 週〜2か月: カレンダー(7列) ── */
+.sk-cal { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.sk-wd { width: 14.28%; text-align: center; font-size: 12px; color: var(--gold); padding: 2px 0; }
+.sk-cell { width: 14.28%; min-height: 62px; padding: 3px 1px 3px; text-align: center; border: 1px solid var(--panel-edge); }
+.sk-cell.sk-blank { border-color: transparent; }
+.sk-d { display: block; font-size: 14px; line-height: 1.3; color: var(--text); }
+.sk-s { display: block; font-family: var(--serif); font-size: 15px; line-height: 1.3; color: var(--text); }
+.sk-n { display: block; font-size: 11px; line-height: 1.4; color: var(--text-dim); letter-spacing: 0; }
+.sk-cell.sk-top { background: var(--panel); border-color: var(--gold-soft); box-shadow: 0 0 8px var(--gold-glow); }
+.sk-cell.sk-top .sk-n { color: var(--gold-soft); }
+.sk-cell.sk-good .sk-n { color: var(--gold); }
+.sk-cell.sk-care .sk-d, .sk-cell.sk-care .sk-s { color: var(--text-dim); }
+
+/* ── 3か月以上: 月ごとの関係の日の一覧 ── */
+.sk-list { margin: 0; padding: 0; list-style: none; }
+.sk-row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; padding: 5px 2px; border-bottom: 1px dotted var(--panel-edge); }
+.sk-row:last-child { border-bottom: 0; }
+.sk-row-name { width: 2.6em; -webkit-flex-shrink: 0; flex-shrink: 0; font-family: var(--serif); font-size: 15px; color: var(--text); }
+.sk-row-days { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; font-size: 15px; }
+.sk-dn { display: inline-block; min-width: 1.6em; margin: 0 4px 0 0; text-align: center; color: var(--text); }
+.sk-none { color: var(--text-dim); font-size: 13px; }
+.sk-row-n { margin-left: 8px; font-size: 12px; color: var(--text-dim); text-align: right; }
+.sk-row.sk-top .sk-row-name, .sk-row.sk-top .sk-dn { color: var(--gold-soft); }
+.sk-row.sk-care .sk-row-name, .sk-row.sk-quiet .sk-row-name { color: var(--text-dim); }
+
+/* ── ひとこと ── */
+.sk-note { margin: 10px 0 0; font-size: 13px; color: var(--text-dim); }

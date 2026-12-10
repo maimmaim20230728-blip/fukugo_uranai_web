@@ -1,0 +1,15 @@
+/* 血液型占いの絵(ui/draw_blood.js)。色は css/theme.css の変数。動きなし。
+   古い WebView(Chrome 51 程度)でも崩れないよう、grid と gap は使わない。 */
+.bl-fig {
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-justify-content: center; justify-content: center;
+  -webkit-align-items: flex-start; align-items: flex-start;
+  margin: 6px 0 14px;
+}
+.bl-item { display: block; padding: 0 10px; text-align: center; }
+.bl-drop { display: block; width: 84px; height: 105px; margin: 0 auto; color: var(--gold); }
+.bl-letter { font-family: var(--serif); font-size: 28px; font-weight: 600; fill: var(--gold-soft); }
+.bl-letter-sm { font-size: 22px; }
+.bl-cap { display: block; margin-top: 4px; font-size: 13px; color: var(--text-dim); letter-spacing: 0.08em; }
+.bl-star { display: block; width: 18px; height: 18px; margin: 44px 2px 0; color: var(--gold); opacity: 0.85; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.bl-geno { display: block; margin-top: 2px; font-size: 12px; letter-spacing: 0.14em; color: var(--gold-soft); }

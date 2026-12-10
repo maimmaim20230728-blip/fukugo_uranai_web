@@ -1,0 +1,56 @@
+/* そよぎ式・複合占い 六曜の絵の見た目(ui/draw_rokuyo.js)
+   ・色は css/theme.css の変数だけ(rgba の直書きもしない)。よい日は金、ほかは落ち着いた線(怖がらせる色は使わない)。
+   ・古い WebView(Chrome 51 程度)でも崩れないよう、grid・gap・inset・aspect-ratio・clamp は使わない。 */
+.ry { margin: 4px 0 10px; }
+
+/* ── 半日〜今日: 大きなカード ── */
+.ry-cards { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; margin: 0 -6px; }
+.ry-card {
+  width: 46%; min-width: 130px; margin: 6px; padding: 14px 8px 12px; text-align: center; border-radius: 10px;
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+}
+.ry-card-date { font-size: 14px; color: var(--text-dim); }
+.ry-card-wd { margin-left: 6px; font-size: 12px; color: var(--gold); }
+.ry-card-name { font-family: var(--serif); font-size: 34px; letter-spacing: 0.12em; line-height: 1.5; color: var(--text); }
+.ry-card-read { font-size: 12px; color: var(--text-dim); letter-spacing: 0.1em; }
+.ry-card-lunar { margin-top: 6px; font-size: 12px; color: var(--text-dim); }
+.ry-card.ry-good { border-color: var(--gold-soft); box-shadow: 0 0 18px var(--gold-glow); }
+.ry-card.ry-good .ry-card-name { color: var(--gold-soft); }
+
+/* ── 月ごとの見出し ── */
+.ry-month { margin: 14px 0 6px; }
+.ry-month-h { font-family: var(--serif); font-size: 16px; letter-spacing: 0.1em; color: var(--gold-soft); margin: 0 0 6px; }
+
+/* ── 週〜2か月: カレンダー(7列) ── */
+.ry-cal { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.ry-wd { width: 14.28%; text-align: center; font-size: 12px; color: var(--gold); padding: 2px 0; }
+.ry-cell {
+  width: 14.28%; min-height: 54px; padding: 4px 1px 3px; text-align: center;
+  border: 1px solid var(--panel-edge);
+}
+.ry-cell.ry-blank { border-color: transparent; }
+.ry-d { display: block; font-size: 15px; line-height: 1.3; color: var(--text); }
+.ry-n { display: block; font-size: 11px; line-height: 1.4; color: var(--text-dim); letter-spacing: 0; }
+.ry-cell.ry-good { background: var(--panel); border-color: var(--gold-soft); box-shadow: 0 0 8px var(--gold-glow); }
+.ry-cell.ry-good .ry-n { color: var(--gold-soft); }
+.ry-cell.ry-r2 .ry-n, .ry-cell.ry-r3 .ry-n { color: var(--text); }
+.ry-cell.ry-r1 .ry-d, .ry-cell.ry-r5 .ry-d { color: var(--text-dim); }
+
+/* ── 3か月以上: 月ごとの六曜の日の一覧 ── */
+.ry-list { margin: 0; padding: 0; list-style: none; }
+.ry-row {
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline;
+  padding: 5px 2px; border-bottom: 1px dotted var(--panel-edge);
+}
+.ry-row:last-child { border-bottom: 0; }
+.ry-row-name { width: 3.6em; -webkit-flex-shrink: 0; flex-shrink: 0; font-family: var(--serif); font-size: 15px; color: var(--text); }
+.ry-row-days { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; font-size: 15px; }
+.ry-dn { display: inline-block; min-width: 1.6em; margin: 0 4px 0 0; text-align: center; color: var(--text); }
+.ry-none { color: var(--text-dim); font-size: 13px; }
+.ry-row-n { margin-left: 8px; font-size: 12px; color: var(--text-dim); text-align: right; }
+.ry-row.ry-good .ry-row-name, .ry-row.ry-good .ry-dn { color: var(--gold-soft); }
+.ry-row.ry-r1 .ry-row-name, .ry-row.ry-r5 .ry-row-name { color: var(--text-dim); }
+
+/* ── ひとこと ── */
+.ry-note { margin: 10px 0 0; font-size: 13px; color: var(--text-dim); }

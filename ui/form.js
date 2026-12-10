@@ -1,0 +1,216 @@
+/* そよぎ式・複合占い 占いの入力の画面(#/m/<占い>/<占い方>)
+   ・欄は占いの部品の form(mode) が返す形で並べる(docs/stage1_spec.md 10章)。
+   ・占った結果は履歴(端末の中だけ)に残して、結果の画面へ移る。
+   ・タロットと易は、同じ人・同じ期間・同じ占い方の「最初の引き」を点数に使う(設計書 5-7)。引き直しは別の読みとして残す。
+   ・古い WebView(Chrome 51 程度)でも動くように、?. ?? や flat は使わない。インラインの style 属性も使わない。 */
+(function () {
+  'use strict';
+  var A = window.FukugoApp, I = window.FukugoI18n, Store = window.FukugoStore, H = window.FukugoHistory, Prof = window.FukugoProfile;
+  var Period = window.FukugoPeriod, Reading = window.FukugoReading, R = window.FukugoRandom, O = window.FukugoOrnaments;
+  var t = I.t, esc = A.esc, $ = A.$, on = A.on, panel = A.panel;
+  var LAST = 'lastInput.v1';
+
+  function lastInputs() { return Store.get(LAST, {}); }
+  function saveLast(id, mode, vals) {
+    var all = lastInputs();
+    all[id + '|' + mode] = vals;
+    Store.set(LAST, all);
+  }
+
+  /* 文が無いときは、代わりの文を出す(部品の文がまだ無い占いでも画面が壊れないように) */
+  function tt(key, alt) { return I.exists(key) ? t(key) : (alt === undefined ? t(key) : alt); }
+
+  function fieldHtml(f, val, ctx) {
+    var label = '<span class="flabel">' + esc(tt(f.label, '')) + '</span>';
+    var s = '<div class="field" data-f="' + esc(f.id) + '" data-type="' + esc(f.type) + '">';
+    var i;
+    if (f.type === 'profile' || f.type === 'profile2') {
+      var profs = Prof.list();
+      if (!profs.length) return s + label + '<p class="note">' + esc(t('ui.needProfile')) + '</p><a class="btn sub" href="#/profile/new">' + esc(t('ui.profileAddFirst')) + '</a></div>';
+      s += label + '<div class="chips">';
+      profs.forEach(function (p) { s += '<button type="button" class="chip' + (val === p.id ? ' on' : '') + '" data-v="' + esc(p.id) + '">' + esc(p.label || t('ui.profileNoName')) + '</button>'; });
+      s += '</div><a class="mini-link" href="#/profile/new">' + esc(t('ui.profileAdd')) + '</a>';
+    } else if (f.type === 'period') {
+      var kinds = f.periods || Period.KINDS;
+      s += label + '<div class="chips">';
+      kinds.forEach(function (k) { s += '<button type="button" class="chip' + (val && val.kind === k ? ' on' : '') + '" data-v="' + esc(k) + '">' + esc(t('ui.period_' + k)) + '</button>'; });
+      if (!f.noCustom) s += '<button type="button" class="chip' + (val && val.kind === 'custom' ? ' on' : '') + '" data-v="custom">' + esc(t('ui.period_custom')) + '</button>';
+      s += '</div><div class="custom-range' + (val && val.kind === 'custom' ? '' : ' hidden') + '">' +
+        '<label>' + esc(t('ui.rangeStart')) + '<input class="in" type="date" data-r="start" value="' + esc(val && val.s || '') + '"></label>' +
+        '<label>' + esc(t('ui.rangeEnd')) + '<input class="in" type="date" data-r="end" value="' + esc(val && val.e || '') + '"></label></div>';
+    } else if (f.type === 'choice') {
+      s += label + '<div class="chips">';
+      f.options.forEach(function (o) { s += '<button type="button" class="chip' + (val === o.v ? ' on' : '') + '" data-v="' + esc(o.v) + '">' + esc(tt(o.label, o.v)) + '</button>'; });
+      s += '</div>';
+    } else if (f.type === 'toggle') {
+      s += '<label class="check"><input type="checkbox" data-in="1"' + (val ? ' checked' : '') + '> ' + esc(tt(f.label, '')) + '</label>';
+    } else if (f.type === 'text') {
+      s += '<label>' + esc(tt(f.label, '')) + '<input class="in" type="text" data-in="1" maxlength="' + (f.max || 100) + '" value="' + esc(val || '') + '" placeholder="' + esc(f.ph ? tt(f.ph, '') : '') + '" autocomplete="off"></label>';
+    } else if (f.type === 'words') {
+      s += label;
+      for (i = 0; i < (f.max || 3); i++) s += '<input class="in word" type="text" data-w="' + i + '" maxlength="30" value="' + esc(val && val[i] || '') + '" placeholder="' + esc(t('ui.wordPh', { n: i + 1 })) + '" autocomplete="off">';
+    } else if (f.type === 'name') {
+      var nv = val || {};
+      s += label + '<div class="inline"><input class="in" type="text" data-n="sei" maxlength="10" value="' + esc(nv.sei || '') + '" placeholder="' + esc(t('ui.phSei')) + '" autocomplete="off">' +
+        '<input class="in" type="text" data-n="mei" maxlength="10" value="' + esc(nv.mei || '') + '" placeholder="' + esc(t('ui.phMei')) + '" autocomplete="off"></div>';
+      var profsN = Prof.list().filter(function (p) { return p.name && (p.name.sei || p.name.mei); });
+      if (profsN.length) {
+        s += '<div class="chips from-prof">';
+        profsN.forEach(function (p) { s += '<button type="button" class="chip" data-sei="' + esc(p.name.sei || '') + '" data-mei="' + esc(p.name.mei || '') + '">' + esc(t('ui.nameFrom', { n: p.label || '' })) + '</button>'; });
+        s += '</div>';
+      }
+    } else if (f.type === 'names') {
+      var nl = val || {};
+      s += label + '<input class="in" type="text" data-n="sei" maxlength="10" value="' + esc(nl.sei || '') + '" placeholder="' + esc(t('ui.phSei')) + '" autocomplete="off">';
+      for (i = 0; i < (f.max || 5); i++) s += '<input class="in" type="text" data-m="' + i + '" maxlength="10" value="' + esc(nl.mei && nl.mei[i] || '') + '" placeholder="' + esc(t('ui.candPh', { n: i + 1 })) + '" autocomplete="off">';
+    } else if (f.type === 'blood' || f.type === 'blood2') {
+      s += label + '<div class="chips">';
+      ['A', 'B', 'O', 'AB'].forEach(function (b) { s += '<button type="button" class="chip' + (val === b ? ' on' : '') + '" data-v="' + b + '">' + b + '</button>'; });
+      s += '</div>';
+    } else if (f.type === 'date') {
+      s += '<label>' + esc(tt(f.label, '')) + '<input class="in" type="date" data-in="1" value="' + esc(val || '') + '"></label>';
+    } else if (f.type === 'card') {
+      /* タロットの絵の小さな一覧から1枚選ぶ(options はカードの id の配列・値は id か none。見た目は css/m_tarot.css) */
+      s += label + '<div class="chips cardpick"><button type="button" class="chip cpick cpick-none' + (!val || val === 'none' ? ' on' : '') + '" data-v="none">' + esc(tt(f.none, '-')) + '</button>';
+      (f.options || []).forEach(function (cid) {
+        s += '<button type="button" class="chip cpick' + (val === cid ? ' on' : '') + '" data-v="' + esc(cid) + '"><img src="assets/tarot/' + esc(cid) + '.webp" alt=""><span class="cpick-name">' + esc(tt('tarot.lab.' + cid, cid)) + '</span></button>';
+      });
+      s += '</div>';
+    }
+    if (f.note) s += '<p class="note">' + esc(tt(f.note, '')) + '</p>';
+    return s + '</div>';
+  }
+
+  /* 欄の今の値を読む */
+  function readField(el, f) {
+    var on1 = el.querySelector('.chips:not(.from-prof) .chip.on');
+    if (f.type === 'profile' || f.type === 'profile2' || f.type === 'choice' || f.type === 'blood' || f.type === 'blood2' || f.type === 'card') return on1 ? on1.getAttribute('data-v') : null;
+    if (f.type === 'period') {
+      var k = on1 ? on1.getAttribute('data-v') : null;
+      if (!k) return null;
+      var v = { kind: k };
+      if (k === 'custom') { v.s = el.querySelector('[data-r=start]').value; v.e = el.querySelector('[data-r=end]').value; }
+      return v;
+    }
+    if (f.type === 'toggle') return el.querySelector('[data-in]').checked;
+    if (f.type === 'text' || f.type === 'date') return el.querySelector('[data-in]').value.trim();
+    if (f.type === 'words') return A.all(el, '.word').map(function (x) { return x.value.trim(); }).filter(function (x) { return x; });
+    if (f.type === 'name') return { sei: el.querySelector('[data-n=sei]').value.trim(), mei: el.querySelector('[data-n=mei]').value.trim() };
+    if (f.type === 'names') return { sei: el.querySelector('[data-n=sei]').value.trim(), mei: A.all(el, '[data-m]').map(function (x) { return x.value.trim(); }).filter(function (x) { return x; }) };
+    return null;
+  }
+
+  /* 期間を決める(custom は日付の欄から) */
+  function periodOf(v, profile) {
+    var tz = Period.defaultTz();
+    if (v.kind === 'custom') {
+      if (!v.s || !v.e) throw new Error('range');
+      var a = v.s.split('-'), b = v.e.split('-');
+      var s = Period.at(+a[0], +a[1], +a[2], 0, 0, tz), e = Period.at(+b[0], +b[1], +b[2] + 1, 0, 0, tz);
+      if (!(s < e)) throw new Error('range');
+      return Period.resolve('custom', { tz: tz, start: s, end: e });
+    }
+    return Period.resolve(v.kind, { tz: tz, birthMs: profile ? Prof.birthMs(profile) : null });
+  }
+
+  function ctxOf(period) {
+    return { now: Date.now(), period: period, settings: Store.settings(), rand: R, history: H, part: I.part, t: I.t, lang: I.lang() };
+  }
+
+  /* ── 占いの入力の画面 ── */
+  A.views.m = function (main, args, alive) {
+    var id = args[0], eng = A.engine(id);
+    if (!eng) { A.go('#/'); return; }
+    return I.need([id]).then(function () { return eng.load ? eng.load(ctxOf(null)) : null; }).then(function () {
+      if (!alive()) return;
+      var mode = args[1] && eng.modes.indexOf(args[1]) >= 0 ? args[1] : eng.modes[0];
+      var fields = eng.form(mode);
+      var last = lastInputs()[id + '|' + mode] || {};
+      var profs = Prof.list();
+      var tabs = '';
+      if (eng.modes.length > 1) {
+        tabs = '<div class="tabs" role="tablist">';
+        eng.modes.forEach(function (m) { tabs += '<a role="tab" class="tab' + (m === mode ? ' on' : '') + '" href="#/m/' + id + '/' + m + '"' + (m === mode ? ' aria-selected="true"' : '') + '>' + esc(tt(id + '.lab.mode_' + m, m)) + '</a>'; });
+        tabs += '</div>';
+      }
+      var body = '';
+      var needsInput = false;
+      fields.forEach(function (f) {
+        var v = last[f.id];
+        if (v === undefined) v = f.def;
+        if ((f.type === 'profile') && !v && profs.length) v = profs[0].id;
+        if ((f.type === 'profile2') && !v && profs.length > 1) v = profs[1].id;
+        if (f.type === 'period' && !v) v = { kind: f.def || (f.periods ? f.periods[0] : 'today') };
+        body += fieldHtml(f, v);
+        if (f.type !== 'period' && f.type !== 'choice' && f.type !== 'toggle') needsInput = true;
+      });
+      var head = '<div class="m-head">' + O.emblem(id) + '<div><h1 class="m-title">' + esc(A.methodName(id)) + '</h1><p class="m-about">' + esc(tt(id + '.lab.about', t('ui.mAbout_' + id))) + '</p></div></div>';
+      var modeAbout = I.exists(id + '.lab.modeAbout_' + mode) ? '<p class="note">' + esc(t(id + '.lab.modeAbout_' + mode)) + '</p>' : '';
+      main.innerHTML = head + tabs + panel('form', tt(id + '.lab.mode_' + mode, A.methodName(id)), modeAbout + body + (needsInput ? A.privacyNote() : '') +
+        '<p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
+      // 選ぶ欄
+      A.all(main, '.field').forEach(function (el) {
+        A.all(el, '.chips:not(.from-prof)').forEach(function (box) {
+          on(box, 'click', function (e) {
+            var c = e.target; if (!c || !c.classList || !c.classList.contains('chip')) return;
+            A.all(box, '.chip').forEach(function (x) { x.classList.remove('on'); });
+            c.classList.add('on');
+            var cr = el.querySelector('.custom-range');
+            if (cr) cr.className = 'custom-range' + (c.getAttribute('data-v') === 'custom' ? '' : ' hidden');
+          });
+        });
+        A.all(el, '.from-prof .chip').forEach(function (c) {
+          on(c, 'click', function () { el.querySelector('[data-n=sei]').value = c.getAttribute('data-sei'); el.querySelector('[data-n=mei]').value = c.getAttribute('data-mei'); });
+        });
+      });
+      on($('runBtn'), 'click', function () { run(id, eng, mode, fields, main); });
+    });
+  };
+
+  function run(id, eng, mode, fields, main) {
+    var vals = {}, input = { mode: mode }, period = null, err = null, profile = null;
+    fields.forEach(function (f) {
+      var el = main.querySelector('.field[data-f="' + f.id + '"]');
+      if (!el) return;
+      var v = readField(el, f);
+      vals[f.id] = v;
+      if (f.type === 'profile' || f.type === 'profile2') {
+        var p = v ? Prof.get(v) : null;
+        if (!p && !f.optional) err = err || t('ui.errNeedProfile');
+        input[f.type] = p;
+        if (f.type === 'profile') profile = p;
+      } else if (f.type === 'words') { if (!v.length && !f.optional) err = err || t('ui.errNeedWords'); input[f.id] = v; }
+      else if (f.type === 'name') { if (!v.sei && !v.mei) err = err || t('ui.errNeedName'); input[f.id] = v; }
+      else if (f.type === 'names') { if (!v.mei.length) err = err || t('ui.errNeedName'); input[f.id] = v; }
+      else if ((f.type === 'blood' || f.type === 'blood2') && !v && !f.optional) { err = err || t('ui.errNeedBlood'); }
+      else input[f.id] = v;
+      if (f.type === 'blood' || f.type === 'blood2') input[f.id] = v;
+    });
+    if (err) { $('fErr').textContent = err; return; }
+    var pf = null;
+    fields.forEach(function (f) { if (f.type === 'period') pf = vals[f.id]; });
+    try { if (pf) period = periodOf(pf, profile); } catch (e) { $('fErr').textContent = t('ui.errRange'); return; }
+    saveLast(id, mode, vals);
+    $('runBtn').disabled = true;
+    var ctx = ctxOf(period);
+    Promise.resolve().then(function () { return eng.run(mode, input, ctx); }).then(function (result) {
+      // 時の運に引く占い(タロット・易)は、同じ人・同じ期間・同じ占い方の最初の引きの点数を使う
+      if (eng.draws && result.score && period) {
+        // 鍵は「人・期間・占い・占い方」だけ。テーマを入れると、テーマを変えるだけで点を引き直せてしまう(点は6テーマ全部から出るので、テーマで変わらない)
+        var key = (profile ? profile.id : '-') + '|' + Period.keyOf(period) + '|' + id + '|' + mode;
+        var first = H.firstDraw(key);
+        if (first) { result.score = first.score; result.scoreFromFirst = first.at; }
+        else H.setFirstDraw(key, { score: result.score, at: result.at || Date.now() });
+      }
+      var item = H.add({ kind: id, input: { mode: mode }, result: result });
+      A.go('#/r/' + item.id);
+    }, function (e) {
+      $('runBtn').disabled = false;
+      $('fErr').textContent = t('ui.errRun') + ' ' + (e && e.message ? e.message : '');
+      // 入力の食い違い(部品が e.user = true を付けて止めたもの)はプログラムの誤りではないので、記録しない
+      if (window.console && !(e && e.user)) console.error(e);
+    });
+  }
+
+  A.ctxOf = ctxOf;
+})();

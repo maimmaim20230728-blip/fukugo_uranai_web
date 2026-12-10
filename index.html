@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 読み込みと通信を、このページ自身のファイルだけに絞る(入力したものを外に送れないようにする。設計書 3-2) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07061a">
+<meta name="color-scheme" content="dark">
+<title>そよぎ式・複合占い</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<!-- css:start -->
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/m_astrology.css">
+<link rel="stylesheet" href="css/m_blood.css">
+<link rel="stylesheet" href="css/m_dream.css">
+<link rel="stylesheet" href="css/m_iching.css">
+<link rel="stylesheet" href="css/m_rokuyo.css">
+<link rel="stylesheet" href="css/m_seimei.css">
+<link rel="stylesheet" href="css/m_shichu.css">
+<link rel="stylesheet" href="css/m_sukuyo.css">
+<link rel="stylesheet" href="css/m_tarot.css">
+<!-- css:end -->
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<main class="page" id="page"></main>
+<!-- js:start -->
+<script src="vendor/astronomy.browser.min.js"></script>
+<script src="core/vsop87_earth.js"></script>
+<script src="core/deltat.js"></script>
+<script src="core/astro.js"></script>
+<script src="core/koyomi.js"></script>
+<script src="core/random.js"></script>
+<script src="core/files.js"></script>
+<script src="core/i18n.js"></script>
+<script src="core/store.js"></script>
+<script src="core/history.js"></script>
+<script src="core/place.js"></script>
+<script src="core/period.js"></script>
+<script src="core/profile.js"></script>
+<script src="core/reading.js"></script>
+<script src="core/m_astrology.js"></script>
+<script src="core/m_blood.js"></script>
+<script src="core/m_dream.js"></script>
+<script src="core/m_iching.js"></script>
+<script src="core/m_rokuyo.js"></script>
+<script src="core/m_seimei.js"></script>
+<script src="core/m_shichu.js"></script>
+<script src="core/m_sukuyo.js"></script>
+<script src="core/m_tarot.js"></script>
+<script src="ui/sky.js"></script>
+<script src="ui/ornaments.js"></script>
+<script src="ui/draw_astrology.js"></script>
+<script src="ui/draw_blood.js"></script>
+<script src="ui/draw_dream.js"></script>
+<script src="ui/draw_iching.js"></script>
+<script src="ui/draw_rokuyo.js"></script>
+<script src="ui/draw_seimei.js"></script>
+<script src="ui/draw_shichu.js"></script>
+<script src="ui/draw_sukuyo.js"></script>
+<script src="ui/draw_tarot.js"></script>
+<script src="ui/licenses.js"></script>
+<script src="ui/app.js"></script>
+<script src="ui/views.js"></script>
+<script src="ui/form.js"></script>
+<script src="ui/result.js"></script>
+<!-- js:end -->
+</body>
+</html>
