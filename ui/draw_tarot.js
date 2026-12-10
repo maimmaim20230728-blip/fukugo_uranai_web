@@ -3,6 +3,8 @@
      ケルト十字は十字と右の柱(2枚目は横向き)、ホロスコープ展開は12のハウスの輪と中央の鍵)。
      逆位置は絵を180度回す。カードの下か、図の下の一覧に、位置の名前とカードの名前と向きを出す。
    ・vis 'card:<i>': 位置ごとのまとまりの中の小さな1枚(じっくり読むときだけ。要点のときは図に全部あるので出さない)。
+   ・問いを書いて占う(spread 'ask'。0.4.0 から): 枚数が問いで変わるので、格子に並べる。位置の名前は qtarot.lab.p_<役> の短い名前と、
+     月・季節・曜日・道の番号(問いの中の呼び名があればそれ)を並べる。vis 'help:mamoru' と 'help:dv' は公的な窓口へのリンク(押したときだけネットにつながる)。
    ・設定で逆位置を使わないとき(data.reversedOn が false)は、向きの言葉(正位置)を出さない(名前・一覧・読み上げの名前のどれにも)。逆位置の札が1枚でもあるときは、全部の札に向きを出す。
    ・音(ctx.S): 混ぜる音、1枚ごとのめくる音、最後に結果の音。めくる動きをしたときだけ mount が true を返す(結果の画面は二重に鳴らさない)。
    ・動き(mount): いま引いたばかりのときだけ、伏せたカードを順にめくる。履歴から開き直したときと、
@@ -28,9 +30,29 @@
     try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
 
+  /* 問いを書いて占うの位置の短い名前(名前は文でなく、ここに出す) */
+  function askPos(c, T) {
+    var base = askPos0(c, T);
+    return c.q ? T.t('qtarot.lab.q_no', { n: c.q }) + ' ' + base : base;   // 問いが2つ以上のときは、どの問いの札か
+  }
+  function askPos0(c, T) {
+    var P = 'qtarot.lab.', role = c.role || 'air', a = [];
+    if (role === 'month') {
+      if (c.season) return T.t(P + 'season_' + c.season);
+      if (c.wd != null) return T.t(P + 'h_wd_' + c.wd);
+      return T.t(P + 'h_month', { y: c.y, m: c.m });
+    }
+    if (role === 'air' && c.ctx === 'thread') return T.t(P + 'p_thread');
+    if ((role === 'near' || role === 'far') && c.ctx === 'when') return T.t(P + 'p_when_' + role);
+    if (c.ctx === 'path') a.push(c.name ? c.name : T.t(P + 'path_no', { n: (c.path || 0) + 1 }));
+    else if (c.ctx === 'do' || c.ctx === 'not') a.push(T.t(P + 'p_' + c.ctx));
+    else if (c.ctx === 'cond' && role !== 'advice') a.push(T.t(P + 'p_cond'));
+    a.push(T.t(P + 'p_' + role));
+    return a.join(' ');
+  }
   function names(c, d, T) {
     return {
-      pos: T.t('tarot.lab.pos.' + (d.spread === 'choice' && d.ways > 2 ? 'choice' + d.ways : d.spread) + '.' + c.pos),
+      pos: d.spread === 'ask' ? askPos(c, T) : T.t('tarot.lab.pos.' + (d.spread === 'choice' && d.ways > 2 ? 'choice' + d.ways : d.spread) + '.' + c.pos),
       name: T.t('tarot.lab.' + c.id),
       dir: d.reversedOn === false ? '' : T.t('tarot.lab.' + (c.rev ? 'rev' : 'up'))
     };
@@ -73,6 +95,13 @@
 
   function board(d, result, T) {
     var cs = d.cards, i, s = '';
+    if (d.spread === 'ask') {
+      /* 1枚は大きく、2枚から下は格子(10枚より多いときは小さめ) */
+      if (cs.length === 1) return '<div class="tr-row tr-row-one">' + slot(cs[0], d, T, '') + '</div>';
+      s = '<div class="tr-row tr-many' + (cs.length > 9 ? ' tr-many-s' : '') + '">';
+      for (i = 0; i < cs.length; i++) s += slot(cs[i], d, T, '');
+      return s + '</div>';
+    }
     if (d.spread === 'one' || d.spread === 'three') {
       s = '<div class="tr-row tr-row-' + d.spread + '">';
       for (i = 0; i < cs.length; i++) s += slot(cs[i], d, T, '');
@@ -124,6 +153,7 @@
   /* 位置ごとのまとまりの中の小さな1枚 */
   function mini(c, d, T) {
     var n = names(c, d, T);
+    if (d.spread === 'ask' && c.name) n.name = c.name + '  ' + n.name;   // 道の呼び名(問いの中の言葉)を札の名前の前に
     return '<div class="tr-minirow"><span class="tr-thumb' + (c.rev ? ' rev' : '') + '"><img src="' + T.esc(img(c.id)) + '" alt=""></span>' +
       '<span class="tr-onecap"><span class="tr-cap-name">' + T.esc(n.name) + '</span>' + (n.dir ? ' <span class="tr-cap-dir">' + T.esc(n.dir) + '</span>' : '') + '</span></div>';
   }
@@ -134,6 +164,9 @@
     var d = result && result.data;
     if (!d || !d.cards || !d.cards.length) return '';
     if (vis === 'spread') return spread(d, result, T);
+    /* 公的な窓口へのリンクは、アドレスを1か所(ui/ask.js)にまとめてあるので、そこで作る。絵の部品は外のアドレスを持たない */
+    var hm = /^help:(mamoru|dv)$/.exec(String(vis));
+    if (hm) return ctx.A && ctx.A.askHelpLink ? ctx.A.askHelpLink(hm[1]) : '';
     var m = /^card:(\d+)$/.exec(String(vis));
     if (m) {
       var c = d.cards[+m[1]];
@@ -183,6 +216,8 @@
     if (!fresh || reduced() || seen[key]) return;
     seen[key] = true;
     for (i = 0; i < cards.length; i++) cards[i].className = cards[i].className.replace(/(^|\s)open(?=\s|$)/g, '');
+    /* 札が多いとき(問いを書いて占うの12か月など)は、めくる間を詰めて、全部で2.5秒ほどに収める */
+    var step = cards.length > 8 ? Math.max(110, Math.round(2400 / cards.length)) : FLIP_STEP;
     fig.className += ' tr-shuffle';
     snd('shuffle');
     /* 画面を移ったり読む長さを変えたりして、この絵が画面から外れたら、残りのめくる音と結果の音は鳴らさない */
@@ -196,7 +231,7 @@
             if (!shown()) return;
             if (!/(^|\s)open(\s|$)/.test(c.className)) { c.className += ' open'; snd('flip'); }
             if (n === cards.length - 1) snd('reveal', 0.5);
-          }, FLIP_FIRST + n * FLIP_STEP);
+          }, FLIP_FIRST + n * step);
         })(cards[k], k);
       }
     }, SHUFFLE_MS);

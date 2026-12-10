@@ -157,9 +157,11 @@
   A.views.m = function (main, args, alive) {
     var id = args[0], eng = A.engine(id);
     if (!eng) { A.go('#/'); return; }
-    return I.need([id]).then(function () { return eng.load ? eng.load(ctxOf(null)) : null; }).then(function () {
+    var mode = args[1] && eng.modes.indexOf(args[1]) >= 0 ? args[1] : eng.modes[0];
+    /* 占い方によっては、もう一つの文の部分も使う(タロットの「問いを書いて占う」は qtarot) */
+    var parts = eng.partsFor ? eng.partsFor(mode) : [id];
+    return I.need(parts).then(function () { return eng.load ? eng.load(ctxOf(null)) : null; }).then(function () {
       if (!alive()) return;
-      var mode = args[1] && eng.modes.indexOf(args[1]) >= 0 ? args[1] : eng.modes[0];
       var fields = eng.form(mode);
       var last = lastInputs()[id + '|' + mode] || {};
       var profs = Prof.list();
@@ -183,6 +185,8 @@
       });
       var head = '<div class="m-head">' + O.emblem(id) + '<div><h1 class="m-title">' + esc(A.methodName(id)) + '</h1><p class="m-about">' + esc(tt(id + '.lab.about', t('ui.mAbout_' + id))) + '</p></div></div>';
       var modeAbout = I.exists(id + '.lab.modeAbout_' + mode) ? '<p class="note">' + esc(t(id + '.lab.modeAbout_' + mode)) + '</p>' : '';
+      /* 問いを書いて占う: 読む・確かめる・直すの画面は ui/ask.js */
+      if (eng.custom && eng.custom[mode] && A.askView) { A.askView(main, { id: id, eng: eng, mode: mode, head: head, tabs: tabs, modeAbout: modeAbout }); return; }
       main.innerHTML = head + tabs + panel('form', tt(id + '.lab.mode_' + mode, A.methodName(id)), modeAbout + body + (needsInput ? A.privacyNote() : '') +
         '<p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
       // 選ぶ欄

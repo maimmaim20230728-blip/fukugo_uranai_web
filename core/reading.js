@@ -128,9 +128,15 @@
     var outBlocks = [];
     for (i = 0; i < blocks.length; i++) {
       var bl = blocks[i], top = null;
+      /* all の印のまとまり(問いへの答えなど)は、要点でも段落を全部出す */
+      if (bl.all) {
+        var got = [];
+        for (var a = 0; a < bl.p.length; a++) { var x = bl.p[a]; if (!used[x.k] && !NO_SHORT.test(x.k) && !x.nb) { used[x.k] = true; got.push(shortOf(x)); } }
+        if (got.length) { outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, vis: bl.vis || null, lines: got }); continue; }
+      }
       for (var j = 0; j < bl.p.length; j++) if (!used[bl.p[j].k] && !NO_SHORT.test(bl.p[j].k) && (!top || (bl.p[j].w || 0) > (top.w || 0))) top = bl.p[j];
-      if (top) { used[top.k] = true; outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, vis: bl.vis || null, lines: [shortOf(top)] }); }
-      else if (bl.vis) outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, vis: bl.vis, lines: [] });
+      if (top) { used[top.k] = true; outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, vis: bl.vis || null, lines: [shortOf(top)] }); }
+      else if (bl.vis) outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, vis: bl.vis, lines: [] });
     }
     return { length: 'points', score: score, best: best, themes: byTh, blocks: outBlocks };
   }
@@ -141,6 +147,7 @@
     for (i = 0; i < (result.blocks || []).length; i++) {
       var b = result.blocks[i];
       if (b.h) out.push(b.h);
+      if (b.hq && b.hq.k) out.push(b.hq.k);
       for (j = 0; j < b.p.length; j++) { out.push(b.p[j].k); if (!NO_SHORT.test(b.p[j].k)) out.push(b.p[j].k + '.s'); }
     }
     return out;

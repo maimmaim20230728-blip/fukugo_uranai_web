@@ -136,3 +136,45 @@
   .tr-shuffle .tr-in { -webkit-animation: none !important; animation: none !important; }
   .tr-in { -webkit-transition: none !important; transition: none !important; }
 }
+
+/* ── 問いを書いて占う(0.4.0 から) ── */
+/* 札の格子(枚数が問いで変わる) */
+.tr-many { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.tr-many .tr-slot { width: 33.333%; max-width: 140px; margin-bottom: 14px; }
+.tr-many-s .tr-slot { width: 25%; max-width: 112px; padding: 0 4px; }
+.tr-many-s .tr-cap { font-size: 12px; }
+.tr-many-s .tr-cap-pos { font-size: 12px; letter-spacing: 0.02em; }
+.tr-many .tr-cap-pos { word-break: break-all; }
+/* 問いの欄・確かめのカード・直す画面 */
+.ask-q { min-height: 112px; resize: vertical; line-height: 1.6; }
+.ask-count { margin: 2px 0 0; text-align: right; font-size: 12px; color: var(--text-dim); }
+.ask-btns { margin: 18px 0 4px; text-align: center; }
+.ask-btns .btn { display: block; width: 100%; max-width: 360px; margin: 10px auto 0; }
+.ask-msg { line-height: 1.8; margin: 10px 0; }
+.ask-help { text-align: center; margin: 14px 0 4px; }
+.ask-help .btn { display: inline-block; letter-spacing: 0.04em; font-size: 15px; line-height: 1.6; padding-left: 18px; padding-right: 18px; }
+.ask-yours { margin: 0 0 12px; padding: 10px 12px; border: 1px solid rgba(217, 183, 108, 0.35); border-radius: 10px; background: rgba(7, 6, 26, 0.35); }
+.ask-k { margin: 0 0 4px; font-size: 13px; color: var(--gold-soft); letter-spacing: 0.06em; }
+.ask-text { margin: 0; line-height: 1.7; word-break: break-word; }
+.ask-qh { font-family: var(--serif); font-size: 15px; color: var(--gold); margin: 18px 0 2px; }
+.ask-qt { margin: 0 0 4px; font-size: 14px; color: var(--text-dim); }
+.ask-rows { margin: 6px 0 0; }
+.ask-row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-bottom: 1px solid rgba(217, 183, 108, 0.18); padding: 6px 0; }
+.ask-row dt { -webkit-flex: 0 0 7.5em; flex: 0 0 7.5em; font-size: 13px; color: var(--gold-soft); }
+.ask-row dd { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; margin: 0; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
+.ask-v { line-height: 1.6; word-break: break-word; }
+.ask-fix { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 8px; font-size: 13px; padding: 4px 12px; min-height: 36px; }
+.ask-cards { text-align: center; margin: 16px 0 0; color: var(--gold-soft); }
+.ask-fq { font-size: 17px; text-align: center; margin: 6px 0 14px; line-height: 1.6; }
+.ask-opts .btn { display: block; width: 100%; max-width: 420px; margin: 8px auto 0; text-align: center; }
+.ask-opts .btn.on { color: var(--night-0); background: linear-gradient(180deg, var(--gold-soft), var(--gold)); }
+/* 結果の段落に添える小さな札(向きやすい時期・道) */
+.r-chips { display: block; margin: 6px 0 0; }
+.r-chip { display: inline-block; font-size: 13px; padding: 2px 10px; margin: 3px 4px 0 0; border: 1px solid rgba(217, 183, 108, 0.55); border-radius: 999px; color: var(--gold-soft); }
+.r-line.up .r-chip, .r-para.up .r-chip { border-color: rgba(217, 183, 108, 0.85); color: var(--gold); }
+.r-hq { font-size: 0.82em; opacity: 0.85; margin-right: 2px; }
+.ask-maybe { font-size: 0.85em; opacity: 0.8; white-space: nowrap; }
+.ask-unset { opacity: 0.75; font-style: italic; }
+.ask-warn { color: var(--gold-soft); font-size: 0.9em; }
+.ask-toggle { margin: 4px 0 8px; }
+.ask-use.on { border-color: var(--gold); }

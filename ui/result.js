@@ -31,12 +31,22 @@
   }
 
   function txt(k, v) { return esc(t(k, v || undefined)); }
+  /* 見出しの前の印(問いが2つ以上のときの「問い2」)。b.hq = { k, v } */
+  function hq(b) { return b.hq && b.hq.k ? '<span class="r-hq">' + txt(b.hq.k, b.hq.v) + '</span> ' : ''; }
   /* 原典の訳の段落(<占い>.pkt.…)には、アプリの読みと分けるための小さな印を付ける(印の文は <占い>.lab.pktLabel) */
   function srcMark(k) {
     var m = /^([a-z]+)\.pkt\./.exec(k || '');
     return m && I.exists(m[1] + '.lab.pktLabel') ? '<span class="r-srck">' + esc(t(m[1] + '.lab.pktLabel')) + '</span>' : '';
   }
-  function line(l, pre) { return '<p class="r-line' + (l.tone > 0 ? ' up' : l.tone < 0 ? ' care' : '') + '">' + (pre || '') + txt(l.k, l.v) + '</p>'; }
+  /* 段落に添える小さな札(v.chips。問いを書いて占うの「向きやすい時期」など)。{ k, v } は文のキー、{ s } は問いの中の言葉そのまま(名前は文に入れず、ここに出す) */
+  function chipsHtml(v) {
+    if (!v || !v.chips || !v.chips.length) return '';
+    return '<span class="r-chips">' + v.chips.map(function (c) {
+      var s = c && c.s != null ? String(c.s) : (c && c.k && I.exists(c.k) ? t(c.k, c.v || undefined) : '');
+      return s ? '<span class="r-chip">' + esc(s) + '</span>' : '';
+    }).join('') + '</span>';
+  }
+  function line(l, pre) { return '<p class="r-line' + (l.tone > 0 ? ' up' : l.tone < 0 ? ' care' : '') + '">' + (pre || '') + txt(l.k, l.v) + chipsHtml(l.v) + '</p>'; }
   /* ひとことと要点の行に添える、どの時の話かの印(四柱推命の運)。段落に at と when('day' か 'month')があれば日付から作り、
      wk(印の文のキー。歳運の「2026年」、大運の「30歳からの大運」など)があればその文。じっくりは見出しに時があるので付けない */
   function whenMark(l, tz) {
@@ -115,7 +125,8 @@
     var id = item.kind, res = item.result, eng = A.engine(id);
     var fresh = !!(res && res.at && (Date.now() - res.at) < 8000 && !revealed[item.id]);
     revealed[item.id] = true;
-    return I.need([id]).then(function () {
+    var parts = eng && eng.partsFor ? eng.partsFor(res && res.mode) : [id];
+    return I.need(parts).then(function () {
       if (!alive()) return;
       function render() {
         var length = Store.settings().length;
@@ -149,7 +160,14 @@
         }
         var body = '';
         if (length === 'brief') {
-          for (var i = 0; i < res.blocks.length; i++) if (res.blocks[i].vis) { body += visHtml(id, res.blocks[i].vis, res); break; }
+          /* 絵は最初の1つ。ただし公的な窓口へのリンク(help:)は、絵とは別にいつも出す(引いた札の絵が隠れないように) */
+          var figShown = false;
+          for (var i = 0; i < res.blocks.length; i++) {
+            var bv = res.blocks[i].vis;
+            if (!bv) continue;
+            if (/^help:/.test(bv)) body += visHtml(id, bv, res);
+            else if (!figShown) { body += visHtml(id, bv, res); figShown = true; }
+          }
           body += '<div class="r-brief">' + view.lines.map(lineWhen(p && p.tz)).join('') + '</div>';
         } else if (length === 'points') {
           view.blocks.forEach(function (b) { if (b.vis) body += visHtml(id, b.vis, res); });
@@ -160,12 +178,12 @@
           }
           view.blocks.forEach(function (b) {
             if (!b.lines.length) return;
-            body += '<div class="r-block">' + (b.h ? '<h3>' + txt(b.h, b.hv) + '</h3>' : '') + b.lines.map(line).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + b.lines.map(line).join('') + '</div>';
           });
         } else {
           view.blocks.forEach(function (b) {
-            body += '<div class="r-block">' + (b.h ? '<h3>' + txt(b.h, b.hv) + '</h3>' : '') + (b.vis ? visHtml(id, b.vis, res) : '') +
-              b.p.map(function (x) { var sm = srcMark(x.k); return '<p class="r-para' + (sm ? ' r-src' : '') + (x.tone > 0 ? ' up' : x.tone < 0 ? ' care' : '') + '">' + sm + txt(x.k, x.v) + '</p>'; }).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + (b.vis ? visHtml(id, b.vis, res) : '') +
+              b.p.map(function (x) { var sm = srcMark(x.k); return '<p class="r-para' + (sm ? ' r-src' : '') + (x.tone > 0 ? ' up' : x.tone < 0 ? ' care' : '') + '">' + sm + txt(x.k, x.v) + chipsHtml(x.v) + '</p>'; }).join('') + '</div>';
           });
         }
         var again = '<div class="r-actions"><a class="btn sub" href="#/m/' + esc(id) + '/' + esc(res.mode) + '">' + esc(t(eng && eng.draws ? 'ui.drawAgain' : 'ui.runAgain')) + '</a>' +
@@ -185,5 +203,5 @@
     });
   };
 
-  A.R = { unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
+  A.R = { chipsHtml: chipsHtml, unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
 })();

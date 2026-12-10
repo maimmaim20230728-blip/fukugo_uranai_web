@@ -1,0 +1,270 @@
+/* そよぎ式・複合占い 問いを書いて占う画面(タロットの6つ目の占い方 'ask'。#/m/tarot/ask。0.4.0 から)
+   設計書 = D:\メイン\問いを読むタロット_設計書_20261210.md の4章(確かめのカード)
+   流れ: 問いを書く →「読む」→(強いつらさの言葉があれば、先に受け止めの画面)→「こう読みました」のカード →(直すなら、1つの画面に1つの選び)→ この読みで占う
+   ・問いを読むのは、この端末の中の辞書(core/qread.js と data/qread_ja.json)だけ。問いの文はどこにも送らない。
+   ・公的な窓口へのリンクは、押したときだけネットにつながる(問いの文は送らない)。電話番号は書かない。
+   ・直す画面は、1つの画面に1つの問いと大きなボタン。選んだら「こう読みました」へもどる。
+   ・古い WebView(Chrome 51 程度)でも動くように、var と function だけで書く。インラインの style 属性は使わない(CSP)。 */
+(function () {
+  'use strict';
+  var A = window.FukugoApp, I = window.FukugoI18n, H = window.FukugoHistory, Q = window.FukugoQRead, Snd = window.FukugoSound, Period = window.FukugoPeriod;
+  var t = I.t, esc = A.esc, $ = A.$, on = A.on, panel = A.panel;
+  var K = 'qtarot.lab.';
+  var LINKS = { mamoru: 'https://www.mhlw.go.jp/mamorouyokokoro/', dv: 'https://soudanplus.jp/' };
+  var TYPES = ['feeling', 'outcome', 'axis', 'act', 'choose', 'timing', 'advice', 'self', 'relation', 'general', 'lost'];
+  var AXES = ['happy_hard', 'go_stumble', 'gain_loss', 'last_end', 'up_down', 'near_far', 'pass_fail', 'regret_ok', 'easy_hard', 'custom'];
+  var EVENTS = ['end', 'start', 'tell', 'move', 'wait', 'meet', 'keep', 'none'];
+  var THEMES = ['general', 'love', 'work', 'money', 'health', 'people'];
+  var UNITS = ['month', 'season', 'weekday', 'free'];
+  var FROMS = ['this', 'next', 'jan'];
+  /* 書き直すときのために、この画面を開いている間だけ覚えておく(端末にも残さない。画面を開き直すたびに空にする) */
+  var state = null;
+  function fresh() { return { text: '', reading: null, from: 'this', single: false, typeOnly: false }; }
+
+  function L(k, v) { return esc(t(K + k, v)); }
+  function tz() { return Period && Period.defaultTz ? Period.defaultTz() : undefined; }
+
+  /* 公的な窓口へのリンク(押したときだけネットにつながる) */
+  function helpLink(kind) {
+    return '<p class="ask-help"><a class="btn sub" href="' + LINKS[kind] + '" target="_blank" rel="noopener noreferrer">' + L('link_' + kind) + '</a></p>' +
+      '<p class="note center">' + L('link_note') + '</p>';
+  }
+
+  A.askHelpLink = helpLink;   // 結果の画面の知らせ(ui/draw_tarot.js の vis 'help:<窓口>')も、ここで作る
+
+  A.askView = function (main, o) {
+    var eng = o.eng, id = o.id;
+    state = fresh();
+    function draw(title, body) {
+      main.innerHTML = o.head + o.tabs + panel('form', title, body);
+      A.frameAll(main);
+      if (main.scrollIntoView && window.scrollY > 200) { try { window.scrollTo(0, 0); } catch (e) { /* 古い端末 */ } }
+    }
+    function btns(list) {
+      return '<div class="ask-btns">' + list.map(function (b) { return '<button type="button" class="btn' + (b.sub ? ' sub' : '') + '" id="' + b.id + '">' + b.label + '</button>'; }).join('') + '</div>';
+    }
+
+    /* ── 1. 問いを書く ── */
+    function screenInput(err) {
+      var body = (o.modeAbout || '') +
+        '<div class="field"><label class="flabel" for="askQ">' + L('f_q') + '</label>' +
+        '<textarea class="in ask-q" id="askQ" maxlength="' + eng.MAX_ASK + '" rows="4" placeholder="' + L('ph_q') + '"></textarea>' +
+        '<p class="ask-count" id="askCount" aria-live="polite"></p><p class="note">' + L('note_q') + '</p></div>' +
+        '<p class="form-err" id="fErr" role="alert"></p>' + btns([{ id: 'askRead', label: L('btn_read') }]);
+      draw(t('tarot.lab.mode_ask'), body);
+      var ta = $('askQ'), cnt = $('askCount');
+      ta.value = state.text || '';
+      function count() { cnt.textContent = I.formatNumber(Array.from ? Array.from(ta.value).length : ta.value.length) + ' / ' + I.formatNumber(eng.MAX_ASK); }
+      count();
+      on(ta, 'input', count);
+      if (err) $('fErr').textContent = err;
+      on($('askRead'), 'click', function () {
+        var text = String(ta.value || '').replace(/^[\s　]+|[\s　]+$/g, '');
+        if (!text) { $('fErr').textContent = t(K + 'empty_q'); if (Snd) Snd.play('nope'); return; }
+        state.text = text; state.from = 'this'; state.single = false; state.typeOnly = false;
+        try { state.reading = Q.read(text, eng.dict()); }
+        catch (e) { if (window.console) console.error(e); $('fErr').textContent = t('ui.errRun'); return; }
+        if (Snd) Snd.play('tap');
+        if (state.reading.safety === 'strong') screenStrong(); else screenConfirm();
+      });
+    }
+
+    /* ── 強いつらさの言葉があったとき: 占う前に受け止める ── */
+    function screenStrong() {
+      var body = '<p class="ask-msg">' + esc(t('qtarot.n.strong')) + '</p>' + helpLink('mamoru') +
+        '<p class="ask-msg">' + esc(t('qtarot.n.strong.after')) + '</p>' +
+        btns([{ id: 'askStill', label: L('btn_still') }, { id: 'askClose', label: L('btn_close'), sub: true }]) +
+        '<p class="form-err" id="fErr" role="alert"></p>';
+      draw(t('tarot.lab.mode_ask'), body);
+      on($('askStill'), 'click', function () { go(); });
+      on($('askClose'), 'click', function () { state = fresh(); screenInput(); });
+    }
+
+    /* ── 2. こう読みました ── */
+    function row(label, value, fix, qi) {
+      return '<div class="ask-row"><dt>' + label + '</dt><dd><span class="ask-v">' + value + '</span>' +
+        (fix ? '<button type="button" class="chip ask-fix" data-fix="' + fix + '" data-q="' + qi + '">' + L('c_fix') + '</button>' : '') + '</dd></div>';
+    }
+    function maybe() { return ' <span class="ask-maybe">(' + L('c_maybe') + ')</span>'; }
+    function monthLabel(x) { return L('h_month', { y: x.y, m: x.m }); }
+    /* 時期の行: 月なら実際の年月(2026年12月から2027年11月まで)、書かれた月だけならその月を並べる */
+    function unitText(it) {
+      var tm = it.time || { unit: 'free' }, u = tm.unit || 'free';
+      if (u === 'month') {
+        var now = Date.now(), list = (tm.range || (tm.among && tm.among.length >= 2)) ? Q.monthsOf(now, tz(), tm) : [];
+        var picked = list.length > 0;
+        if (!picked) list = Q.monthsFrom(now, tz(), Math.min(tm.n || 12, 12), state.from);
+        var cont = true;
+        for (var i = 1; i < list.length; i++) { var a = list[i - 1], b = list[i]; if (!((b.y === a.y && b.m === a.m + 1) || (b.y === a.y + 1 && a.m === 12 && b.m === 1))) cont = false; }
+        var span = list.length === 1 ? monthLabel(list[0]) : (cont ? L('c_period', { y: list[0].y, m: list[0].m, a: list[list.length - 1].y, b: list[list.length - 1].m }) : list.map(monthLabel).join('・'));
+        return span + ' ' + L('c_months', { n: list.length }) + (picked ? '' : '<br>' + L('from_' + state.from)) + (!picked && !tm.n ? maybe() : '');
+      }
+      if (u === 'season' && tm.among && tm.among.length >= 2) return L('unit_season') + ' ' + esc(tm.among.join('・'));
+      if (u === 'weekday' && tm.among && tm.among.length >= 2) return L('unit_weekday') + ' ' + esc(tm.among.join('・'));
+      return L('unit_' + (UNITS.indexOf(u) >= 0 ? u : 'free'));
+    }
+    function holderText(it) {
+      if (it.holder === 'self') return L('who_self');
+      if (it.holder === 'other') return L('who_other');
+      return '<span class="ask-unset">' + L('who_unset') + '</span>';
+    }
+    function rowsOf(it, qi) {
+      var s = '';
+      if (!it.type) return row(L('c_unread'), esc(it.text || ''), 'what', qi);
+      s += row(L('c_what'), L('type_' + it.type), 'what', qi);
+      if (it.type === 'feeling') s += row(L('c_who'), holderText(it) + (it.person ? ' ' + esc('(' + it.person + ')') : '') + (it.personFrom === 'prev' ? maybe() : ''), 'who', qi);
+      else if (it.person && it.type !== 'choose') s += row(L('c_who'), esc(it.person) + (it.personFrom === 'prev' ? maybe() : ''), null, qi);
+      if (it.cond) s += row(L('c_if'), esc(it.cond) + (it.condRef === 'prev' ? L('c_prev') : ''), 'if', qi);
+      if (it.type === 'axis') s += row(L('c_form'), L('ax_' + (AXES.indexOf(it.axis) >= 0 ? it.axis : 'custom')), 'axis', qi);
+      if (it.type === 'choose') {
+        var op = it.options || { n: 2, kind: 'person', names: [] }, names = (op.names || []).filter(function (x) { return x; }), n = op.n || 2;
+        var person = op.kind !== 'thing';
+        s += row(L('c_opts'), (names.length ? esc(names.join('・')) + ' ' : '') + L('c_count', { n: n }) + ' ' + L(person ? 'kind_person' : 'kind_thing') + (op.kind === 'unknown' || !it.options ? maybe() : '') +
+          (person && n > 6 ? '<br><span class="ask-warn">' + L('c_person_max') + '</span>' : ''), 'opts', qi);
+      }
+      if (it.type === 'timing') {
+        s += row(L('c_time'), unitText(it), 'time', qi);
+        s += row(L('c_event'), L('ev_' + (EVENTS.indexOf(it.event) >= 0 ? it.event : 'none')), 'event', qi);
+      }
+      s += row(L('c_theme'), L('theme_' + (THEMES.indexOf(it.theme) >= 0 ? it.theme : 'general')), 'theme', qi);
+      return s;
+    }
+    /* だれの気持ちかが分からない問い(占う前に、二択で選んでもらう。設計書3-4) */
+    function unsetWho(r, asked) {
+      for (var i = 0; i < asked.length; i++) { var it = r.items[asked[i]]; if (it.type === 'feeling' && it.holder !== 'self' && it.holder !== 'other') return asked[i]; }
+      return -1;
+    }
+    function screenConfirm(msg) {
+      var r = state.reading, body = '';
+      body += '<div class="ask-yours"><p class="ask-k">' + L('c_yours') + '</p><p class="ask-text">' + esc(r.text) + '</p></div>';
+      var sort = Q.SORT[r.safety];
+      if (sort) body += '<p class="ask-msg">' + esc(t('qtarot.n.' + r.safety)) + '</p>' + (r.safety === 'harm' ? helpLink('dv') : '');
+      else if (r.soft) body += '<p class="ask-msg">' + esc(t('qtarot.n.soft')) + '</p>' + helpLink('mamoru');
+      if (r.level === 'none' && !state.typeOnly && !sort) {
+        body += '<p class="ask-msg">' + L('c_none') + '</p>' +
+          btns([{ id: 'askPick', label: L('c_pick') }, { id: 'askOne', label: L('c_one'), sub: true }, { id: 'askRe', label: L('c_rewrite'), sub: true }]) +
+          '<p class="form-err" id="fErr" role="alert"></p>';
+        draw(t(K + 'c_title'), body);
+        on($('askPick'), 'click', function () { screenFix('what', 0); });
+        on($('askOne'), 'click', function () { state.single = true; go(); });
+        on($('askRe'), 'click', function () { screenInput(); });
+        return;
+      }
+      var plan = Q.plan(r, { now: Date.now(), tz: tz(), monthFrom: state.from });
+      if (!sort) {
+        var many = r.items.length > Q.MAX_Q, asked = Q.askedOf(r, Q.MAX_Q);
+        if (plan.noRank) body += '<p class="ask-msg">' + esc(t('qtarot.n.person')) + '</p>';
+        if (many) body += '<p class="note">' + L('c_over_pick') + '</p>';
+        r.items.forEach(function (it, qi) {
+          var on1 = asked.indexOf(qi) >= 0;
+          if (r.items.length > 1) body += '<h3 class="ask-qh">' + L('q_no', { n: qi + 1 }) + '</h3><p class="ask-qt">' + esc(it.text || '') + '</p>';
+          if (many) body += '<p class="ask-toggle"><button type="button" class="chip ask-use' + (on1 ? ' on' : '') + '" data-q="' + qi + '" aria-pressed="' + (on1 ? 'true' : 'false') + '">' + L(on1 ? 'c_use' : 'c_skip') + '</button></p>';
+          if (!on1) return;
+          if (plan.dropped && plan.dropped.indexOf(qi) >= 0) { body += '<p class="note ask-warn">' + L('c_dropped') + '</p>'; return; }
+          body += '<dl class="ask-rows">' + rowsOf(it, qi) + '</dl>';
+        });
+      }
+      body += '<p class="ask-cards">' + L('c_cards', { n: plan.n }) + '</p>' +
+        btns([{ id: 'askGo', label: L('c_go') }, { id: 'askRe', label: L('c_rewrite'), sub: true }]) +
+        '<p class="form-err" id="fErr" role="alert">' + (msg ? esc(msg) : '') + '</p>';
+      draw(t(K + 'c_title'), body);
+      A.all(main, '.ask-fix').forEach(function (b) {
+        on(b, 'click', function () { if (Snd) Snd.play('tap'); screenFix(b.getAttribute('data-fix'), +b.getAttribute('data-q')); });
+      });
+      /* 4つ以上の問い: 占う/今回は占わない の切りかえ(占うのは3つまで。4つ目を占うにしたら、いま占う問いの最後を外す) */
+      A.all(main, '.ask-use').forEach(function (b) {
+        on(b, 'click', function () {
+          var qi = +b.getAttribute('data-q'), it = r.items[qi], asked = Q.askedOf(r, Q.MAX_Q);
+          if (asked.indexOf(qi) >= 0) it.skip = true;
+          else {
+            it.skip = false;
+            for (var k = 0; k < qi; k++) if (r.items[k].skip == null) r.items[k].skip = false;
+            var now = Q.askedOf(r, r.items.length);
+            if (now.length > Q.MAX_Q) { var drop = now.filter(function (x) { return x !== qi; }); r.items[drop[drop.length - 1]].skip = true; }
+          }
+          screenConfirm();
+        });
+      });
+      on($('askGo'), 'click', function () {
+        var w = unsetWho(r, Q.askedOf(r, Q.MAX_Q));
+        if (!sort && w >= 0) { if (Snd) Snd.play('nope'); screenFix('who', w, L('c_who_first')); return; }
+        go();
+      });
+      on($('askRe'), 'click', function () { screenInput(); });
+    }
+
+    /* ── 3. 直す(1つの画面に1つの選び) ── */
+    function screenFix(kind, qi, note) {
+      var r = state.reading, it = r.items[qi] || r.items[0], q = '', opts = [], cur = null;
+      function o2(v, label) { opts.push({ v: v, label: label }); }
+      if (kind === 'what') { q = L('c_what_q'); TYPES.forEach(function (x) { o2(x, L('type_' + x)); }); cur = it.type; }
+      else if (kind === 'who') { q = L('c_who_q'); o2('other', L('who_other')); o2('self', L('who_self')); cur = it.holder === 'self' || it.holder === 'other' ? it.holder : null; }
+      else if (kind === 'if') { q = L('c_if') + ': ' + esc(it.cond || ''); o2('off', L('c_if_off')); }
+      else if (kind === 'axis') { q = L('c_form'); AXES.forEach(function (x) { o2(x, L('ax_' + x)); }); cur = it.axis; }
+      else if (kind === 'opts') { q = L('c_n_q'); for (var n = 2; n <= 12; n++) o2(String(n), L('c_count', { n: n })); cur = String(it.options && it.options.n ? it.options.n : 2); }
+      else if (kind === 'kind') { q = L('c_kind_q'); o2('person', L('kind_person')); o2('thing', L('kind_thing')); cur = it.options && it.options.kind === 'thing' ? 'thing' : 'person'; }
+      else if (kind === 'time') { q = L('c_unit_q'); UNITS.forEach(function (x) { o2(x, L('unit_' + x)); }); cur = it.time ? it.time.unit : 'free'; }
+      else if (kind === 'from') { q = L('c_from_q'); FROMS.forEach(function (x) { o2(x, L('from_' + x)); }); cur = state.from; }
+      else if (kind === 'event') { q = L('c_event_q'); EVENTS.forEach(function (x) { o2(x, L('ev_' + x)); }); cur = it.event || 'none'; }
+      else if (kind === 'theme') { q = L('c_theme_q'); THEMES.forEach(function (x) { o2(x, L('theme_' + x)); }); cur = it.theme || 'general'; }
+      var body = (note ? '<p class="ask-msg">' + note + '</p>' : '') + '<p class="ask-fq">' + q + '</p><div class="ask-opts">' +
+        opts.map(function (x) { return '<button type="button" class="btn sub ask-opt' + (x.v === cur ? ' on' : '') + '" data-v="' + esc(x.v) + '"' + (x.v === cur ? ' aria-pressed="true"' : '') + '>' + x.label + '</button>'; }).join('') +
+        '</div>' + btns([{ id: 'askBack', label: L('c_back'), sub: true }]);
+      draw(t(K + 'c_title'), body);
+      on($('askBack'), 'click', function () { screenConfirm(); });
+      A.all(main, '.ask-opt').forEach(function (b) {
+        on(b, 'click', function () {
+          var v = b.getAttribute('data-v'), next = null;
+          if (Snd) Snd.play('tap');
+          if (kind === 'what') {
+            it.type = v;
+            if (v === 'axis' && !it.axis) it.axis = 'custom';
+            if (v === 'timing' && !it.time) it.time = { unit: 'month', n: 12 };
+            if (v === 'feeling' && it.holder !== 'self' && it.holder !== 'other') next = 'who';
+            if (v === 'choose' && !it.options) it.options = { n: 2, kind: 'person', names: [] };
+            if (r.level === 'none') state.typeOnly = true;
+            if (r.level !== 'full') r.level = r.items.every(function (x) { return x.type; }) ? 'full' : (r.items.some(function (x) { return x.type; }) ? 'part' : 'none');
+          }
+          else if (kind === 'who') it.holder = v;
+          else if (kind === 'if') { it.cond = null; it.condRef = null; }
+          else if (kind === 'axis') it.axis = v;
+          else if (kind === 'opts') { var op = it.options || { kind: 'person', names: [] }; it.options = { n: +v, kind: op.kind || 'person', names: (op.names || []).slice(0, +v) }; next = 'kind'; }
+          else if (kind === 'kind') { it.options = it.options || { n: 2, names: [] }; it.options.kind = v; }
+          else if (kind === 'time') {
+            var old = it.time || {};
+            it.time = { unit: v, n: v === 'month' ? (old.unit === 'month' && old.n ? old.n : 12) : (v === 'season' ? 4 : (v === 'weekday' ? 7 : null)) };
+            if (v === 'month') next = 'from';
+          }
+          else if (kind === 'from') state.from = v;
+          else if (kind === 'event') it.event = v;
+          else if (kind === 'theme') it.theme = v;
+          if (next) screenFix(next, qi); else screenConfirm();
+        });
+      });
+    }
+
+    /* ── 4. 占う ── */
+    function go() {
+      var btn = $('askGo') || $('askStill') || $('askOne');
+      if (btn) btn.disabled = true;
+      if (Snd) Snd.play('tap');
+      var input = { question: state.text, reading: state.reading, monthFrom: state.from };
+      if (state.single) input.single = true;
+      if (state.typeOnly) input.typeOnly = true;
+      var ctx = A.ctxOf(null);
+      ctx.tz = tz();
+      Promise.resolve().then(function () { return eng.run('ask', input, ctx); }).then(function (result) {
+        var item = H.add({ kind: id, input: { mode: 'ask' }, result: result });
+        A.go('#/r/' + item.id);
+      }, function (e) {
+        if (btn) btn.disabled = false;
+        var el = $('fErr');
+        if (el) el.textContent = t('ui.errRun') + ' ' + (e && e.message ? e.message : '');
+        if (Snd) Snd.play('nope');
+        if (window.console && !(e && e.user)) console.error(e);
+      });
+    }
+
+    screenInput();
+  };
+})();

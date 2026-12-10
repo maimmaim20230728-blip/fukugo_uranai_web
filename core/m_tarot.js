@@ -30,12 +30,14 @@
   if (typeof module === 'object' && module.exports) {
     var tone0 = null;
     try { tone0 = require('../data/tarot_tone.json'); } catch (e) { tone0 = null; }
-    module.exports = factory(require('./reading.js'), require('./random.js'), require('./files.js'), require('./period.js'), tone0);
+    var dict0 = null;
+    try { dict0 = require('../data/qread_ja.json'); } catch (e) { dict0 = null; }
+    module.exports = factory(require('./reading.js'), require('./random.js'), require('./files.js'), require('./period.js'), tone0, function () { return require('./tarot_ask.js'); }, dict0);
   } else {
     root.FukugoM = root.FukugoM || {};
-    root.FukugoM.tarot = factory(root.FukugoReading, root.FukugoRandom, root.FukugoFiles, root.FukugoPeriod, null);
+    root.FukugoM.tarot = factory(root.FukugoReading, root.FukugoRandom, root.FukugoFiles, root.FukugoPeriod, null, function () { return root.FukugoTarotAsk; }, null);
   }
-})(this, function (Reading, Random, Files, Period, toneInit) {
+})(this, function (Reading, Random, Files, Period, toneInit, askOf, dictInit) {
   'use strict';
   var ID = 'tarot';
   var TONE_PATH = 'data/tarot_tone.json';
@@ -43,7 +45,11 @@
   var THEMES = Reading.THEMES;
   var SUITS = ['wands', 'cups', 'swords', 'pents'];
   var RANK_NAMES = ['', 'ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'page', 'knight', 'queen', 'king'];
-  var MODES = ['one', 'three', 'choice', 'celtic', 'horoscope'];
+  var MODES = ['one', 'three', 'choice', 'celtic', 'horoscope', 'ask'];
+  /* 問いを書いて占う('ask'。0.4.0 から): 読み取りは core/qread.js、札の並べ方と読みは core/tarot_ask.js。
+     辞書(data/qread_ja.json)と、時期の札の向きの値(data/qtarot_ev.json)は load で一緒に読む */
+  var DICT_PATH = 'data/qread_ja.json', EV_PATH = 'data/qtarot_ev.json';
+  var DICT = dictInit, MAX_ASK = 200;
   /* ホロスコープ展開: 12のハウスが、どのテーマを読むか(13枚目は全体の鍵で general) */
   var HOUSE_THEMES = ['general', 'money', 'people', 'general', 'love', 'work', 'love', 'money', 'general', 'work', 'people', 'health'];
   /* ケルト十字の組(Waite の番号で 3=冠・4=下・5=後ろ・6=前) */
@@ -418,6 +424,8 @@
     return { id: 'period', type: 'period', label: K('lab.f_period'), periods: sp.periods.slice(), def: sp.def };
   }
   function form(mode) {
+    /* 問いを書いて占う: 問いの欄だけ(読む・確かめる・直すの画面は ui/ask.js) */
+    if (mode === 'ask') return [{ id: 'question', type: 'area', label: 'qtarot.lab.f_q', max: MAX_ASK, ph: 'qtarot.lab.ph_q', note: 'qtarot.lab.note_q' }];
     if (!SPREADS[mode]) throw new Error('FukugoM.tarot: 知らない占い方 ' + mode);
     /* 問い(どの占い方にもある。書かなくてもよい。読みの文には入らず、図の上に出るだけ) */
     var q = { id: 'question', type: 'text', label: K('lab.f_question'), max: MAX_Q, ph: K(mode === 'choice' ? 'lab.ph_questionChoice' : 'lab.ph_question'), note: K('lab.noteQuestion') };
@@ -442,11 +450,30 @@
 
   /* 表を読む(ブラウザで一度だけ。Node では最初から入っている) */
   function load() {
-    if (T) return Promise.resolve();
-    return Files.json(TONE_PATH).then(function (d) { T = d; });
+    var ask = askOf();
+    var list = [];
+    if (!T) list.push(Files.json(TONE_PATH).then(function (d) { T = d; }));
+    if (!DICT) list.push(Files.json(DICT_PATH).then(function (d) { DICT = d; }));
+    if (ask && !ask.ev()) list.push(Files.json(EV_PATH).then(function (d) { ask.setEv(d); }));
+    return Promise.all(list).then(function () { return null; });
+  }
+  function dict() { return DICT; }
+
+  /* 問いを書いて占うときに、tarot_ask.js へ渡す助け */
+  function askHelp() {
+    return { deal: deal, rand: function (ctx) { return randOf(ctx); }, toneOf: toneOf, tableStats: tableStats, analyze: analyze, elementOf: elementOf, CARDS: CARDS, info: info, checkDraw: checkDraw };
   }
 
   function run(mode, input, ctx) {
+    if (mode === 'ask') {
+      if (!T) throw new Error('FukugoM.tarot: 表(' + TONE_PATH + ')がまだ読まれていない(load を先に)');
+      var ask = askOf();
+      if (!ask) throw new Error('FukugoM.tarot: 問いを書いて占う部品(core/tarot_ask.js)が無い');
+      var c2 = {}, kk;
+      for (kk in (ctx || {})) if (Object.prototype.hasOwnProperty.call(ctx, kk)) c2[kk] = ctx[kk];
+      c2.dict = DICT;
+      return ask.run(input, c2, askHelp());
+    }
     var sp = SPREADS[mode];
     if (!sp) throw new Error('FukugoM.tarot: 知らない占い方 ' + mode);
     var ways = mode === 'choice' ? waysOf(input) : 0;
@@ -512,8 +539,10 @@
 
   return {
     id: ID, modes: MODES.slice(), draws: true,
-    needs: { one: ['question', 'period'], three: ['question', 'period'], choice: ['question'], celtic: ['question', 'period', 'card'], horoscope: ['question', 'period'] },
-    form: form, load: load, run: run,
+    needs: { one: ['question', 'period'], three: ['question', 'period'], choice: ['question'], celtic: ['question', 'period', 'card'], horoscope: ['question', 'period'], ask: ['question'] },
+    form: form, load: load, run: run, dict: dict, askHelp: askHelp, MAX_ASK: MAX_ASK,
+    /* 文の部分(問いを書いて占うは qtarot も)・自分の画面を持つ占い方(ui/ask.js) */
+    partsFor: function (mode) { return mode === 'ask' ? [ID, 'qtarot'] : [ID]; }, custom: { ask: true },
     WAYS: WAYS, waysOf: waysOf, choiceSides: choiceSides, CARDS: CARDS, COURTS: COURTS, SUITS: SUITS, THEMES: THEMES.slice(), SPREADS: SPREADS, HOUSE_THEMES: HOUSE_THEMES, PAIRS: PAIRS, RANK_NAMES: RANK_NAMES,
     info: info, deal: deal, analyze: analyze, dignities: dignities, FOE: FOE, ED_MULT: ED_MULT, ED_LEVELS: ED_LEVELS, ED_SUIT_KEY: ED_SUIT_KEY, edKey: edKey, ED_LINES: ED_LINES, ED_W: ED_W, relKeys: relKeys, recKeys: recKeys, sumLevel: sumLevel, lean: lean, toneOf: toneOf, posTheme: posTheme,
     SUM_TONE: SUM_TONE, PAIR_TONE: PAIR_TONE, PERIODS: PERIODS.slice(), CHOICE_SIDES: CHOICE_SIDES, tableStats: tableStats, tone: function () { return T; }
