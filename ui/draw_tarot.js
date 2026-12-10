@@ -1,5 +1,5 @@
 /* そよぎ式・複合占い タロットの絵(FukugoDraw.tarot)
-   ・vis 'spread': 引いたカードを展開の形のとおりに並べる(1枚・3枚は横一列、選ぶ道は上に1枚と、道ごとの列(2つは名前つき・3つと4つは番号と下の一覧)、
+   ・vis 'spread': 引いたカードを展開の形のとおりに並べる(1枚・3枚は横一列、そよぎ式5枚引きは上に今の3枚・下にアドバイスとボトムカード、選ぶ道は上に1枚と、道ごとの列(2つは名前つき・3つと4つは番号と下の一覧)、
      ケルト十字は十字と右の柱(2枚目は横向き)、ホロスコープ展開は12のハウスの輪と中央の鍵)。
      逆位置は絵を180度回す。カードの下か、図の下の一覧に、位置の名前とカードの名前と向きを出す。
    ・vis 'card:<i>': 位置ごとのまとまりの中の小さな1枚(じっくり読むときだけ。要点のときは図に全部あるので出さない)。
@@ -56,10 +56,15 @@
     a.push(T.t(P + 'p_' + role));
     return a;
   }
+  /* 括弧の前で折り返す(「5. 深層心理(ボトムカード)」が言葉の途中で折れないように。そよぎ式5枚引き) */
+  function parenHtml(s, T) {
+    var k = s.indexOf('(');
+    return k > 0 ? '<span class="tr-ph">' + T.esc(s.slice(0, k)) + '</span><span class="tr-ph">' + T.esc(s.slice(k)) + '</span>' : T.esc(s);
+  }
   function names(c, d, T) {
     return {
       pos: d.spread === 'ask' ? askPos(c, T) : T.t('tarot.lab.pos.' + (d.spread === 'choice' && d.ways > 2 ? 'choice' + d.ways : d.spread) + '.' + c.pos),
-      posHtml: d.spread === 'ask' ? askPosHtml(c, T) : null,
+      posHtml: d.spread === 'ask' ? askPosHtml(c, T) : (d.spread === 'soyogi5' ? parenHtml(T.t('tarot.lab.pos.soyogi5.' + c.pos), T) : null),
       name: T.t('tarot.lab.' + c.id),
       dir: d.reversedOn === false ? '' : T.t('tarot.lab.' + (c.rev ? 'rev' : 'up'))
     };
@@ -107,6 +112,14 @@
       if (cs.length === 1) return '<div class="tr-row tr-row-one">' + slot(cs[0], d, T, '') + '</div>';
       s = '<div class="tr-row tr-many' + (cs.length > 9 ? ' tr-many-s' : '') + '">';
       for (i = 0; i < cs.length; i++) s += slot(cs[i], d, T, '');
+      return s + '</div>';
+    }
+    if (d.spread === 'soyogi5') {
+      /* そよぎ式5枚引き: 上の列に今の3枚、下の列にアドバイスとボトムカード(深層心理) */
+      s = '<div class="tr-row tr-row-three">';
+      for (i = 0; i < 3 && i < cs.length; i++) s += slot(cs[i], d, T, '');
+      s += '</div><div class="tr-row tr-row-s5">';
+      for (i = 3; i < cs.length; i++) s += slot(cs[i], d, T, i === 4 ? 'tr-bottom' : '');
       return s + '</div>';
     }
     if (d.spread === 'one' || d.spread === 'three') {

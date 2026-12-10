@@ -2,7 +2,7 @@
    ・78枚(大アルカナ22・小アルカナ56)を、端末の乱数(ctx.rand = FukugoRandom の形)で混ぜて引く。
      混ぜ方は Fisher-Yates(FukugoRandom.shuffle)。逆位置は設定 tarotReversed が true のとき、1枚ごとに bool() で決める。
      ctx.rand が関数(0以上1未満を返す)でも動く。同じ乱数の並びなら、いつも同じ引き。
-   ・占い方(mode): one(1枚引き)・three(3枚引き)・choice(選ぶ道。2〜4つ。2つなら昔からの二者択一の5枚)・celtic(ケルト十字)・horoscope(ホロスコープ展開)。
+   ・占い方(mode): one(1枚引き)・three(3枚引き)・soyogi5(そよぎ式5枚引き。0.5.4 から。今の3枚・アドバイス1枚・残った束のいちばん下の1枚=ボトムカードで深層心理)・choice(選ぶ道。2〜4つ。2つなら昔からの二者択一の5枚)・celtic(ケルト十字)・horoscope(ホロスコープ展開)。
      選ぶ道は 今の自分(1枚目)+ 道ごとの近い流れ(2枚目から道の数だけ)+ 道ごとのその先(そのあと道の数だけ)。どの道も同じ枚数・同じ重みで、順位は付けない。
      位置とケルト十字の位置の意味は、Waite『The Pictorial Key to the Tarot』(1910)第3部の § 7 に沿う。
    ・引いた結果は input.draw に入れて返す。input.draw を渡すと、引き直さずにその並びで読む(履歴から開き直すとき・試験)。
@@ -45,7 +45,7 @@
   var THEMES = Reading.THEMES;
   var SUITS = ['wands', 'cups', 'swords', 'pents'];
   var RANK_NAMES = ['', 'ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'page', 'knight', 'queen', 'king'];
-  var MODES = ['one', 'three', 'choice', 'celtic', 'horoscope', 'ask', 'animal'];
+  var MODES = ['one', 'three', 'soyogi5', 'choice', 'celtic', 'horoscope', 'ask', 'animal'];
   /* 動物の気持ち('animal'。0.5.0 から): 一緒に暮らす動物の、今の気持ち・してほしいこと・あなたへの思いの3枚。
      札の文は qtarot の役 ani_feel・ani_want・ani_you。組み立ては問いを書いて占うと同じ core/tarot_ask.js(input.animal)。
      問いは書かなくてもよい(強いつらさや気をつける問いの見分けにだけ使う。読みの文には入らない) */
@@ -70,6 +70,7 @@
   /* 一列に並ぶ展開(カードの番号は 0 始まり)。ring は端がつながる輪(ホロスコープ展開の12枚。13枚目は外) */
   var ED_LINES = {
     three: [{ idx: [0, 1, 2], ring: false }],
+    soyogi5: [{ idx: [0, 1, 2], ring: false }],          // そよぎ式5枚引きの、横に並ぶ今の3枚
     celtic: [{ idx: [6, 7, 8, 9], ring: false }],
     horoscope: [{ idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], ring: true }]
   };
@@ -81,6 +82,8 @@
   var SPREADS = {
     one: { n: 1, weights: [1], timeLuck: true, def: 'today', periods: PERIODS },
     three: { n: 3, weights: [0.8, 1.4, 1.0], timeLuck: true, def: 'week', periods: PERIODS },
+    /* そよぎ式5枚引き: 今の3枚は同じ重さ・アドバイス・ボトムカード(深層心理)。bottom は束のいちばん下から開く枚数 */
+    soyogi5: { n: 5, weights: [1.2, 1.2, 1.2, 1.0, 0.9], timeLuck: true, def: 'today', periods: PERIODS, bottom: 1 },
     choice: { n: 5, weights: [1, 1, 1, 1.2, 1.2], timeLuck: false, def: null, periods: null },
     celtic: { n: 10, weights: [1.5, 1, 1, 0.8, 0.6, 1.5, 1, 0.9, 0.9, 1.5], timeLuck: true, def: 'month', periods: PERIODS },
     horoscope: { n: 13, weights: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5], timeLuck: true, def: 'thisyear', periods: PERIODS }
@@ -151,12 +154,14 @@
     return r;
   }
 
-  /* n枚引く。exclude の札は山から抜く。逆位置は reversedOn のときだけ、1枚ごとに bool() */
-  function deal(n, rand, reversedOn, exclude) {
-    var ids = [], i;
+  /* n枚引く。exclude の札は山から抜く。逆位置は reversedOn のときだけ、1枚ごとに bool()。
+     bottom(そよぎ式5枚引きの 1)があれば、上から n - bottom 枚を引いたあと、残った束のいちばん下から bottom 枚を開く */
+  function deal(n, rand, reversedOn, exclude, bottom) {
+    var ids = [], i, b = bottom > 0 && bottom < n ? bottom : 0;
     for (i = 0; i < CARDS.length; i++) if (!exclude || CARDS[i] !== exclude) ids.push(CARDS[i]);
     var order = rand.shuffle(ids), out = [];
-    for (i = 0; i < n; i++) out.push({ id: order[i], rev: reversedOn ? !!rand.bool() : false });
+    for (i = 0; i < n - b; i++) out.push({ id: order[i], rev: reversedOn ? !!rand.bool() : false });
+    for (i = 0; i < b; i++) out.push({ id: order[order.length - 1 - i], rev: reversedOn ? !!rand.bool() : false });
     return out;
   }
 
@@ -434,7 +439,7 @@
     /* 問い(どの占い方にもある。書かなくてもよい。読みの文には入らず、図の上に出るだけ) */
     var q = { id: 'question', type: 'text', label: K('lab.f_question'), max: MAX_Q, ph: K(mode === 'choice' ? 'lab.ph_questionChoice' : 'lab.ph_question'), note: K('lab.noteQuestion') };
     if (mode === 'one') return [themeField(), periodField(mode), q];
-    if (mode === 'three') return [themeField(), periodField(mode), q];
+    if (mode === 'three' || mode === 'soyogi5') return [themeField(), periodField(mode), q];
     if (mode === 'choice') {
       /* 道の数(2〜4)。C と D の呼び名の欄は、道の数が足りるときだけ見せる(when) */
       return [themeField(),
@@ -510,7 +515,7 @@
       if (!cards) throw new Error('FukugoM.tarot: 渡された引きがこの占い方の形でない');
       if (sig) for (var q = 0; q < cards.length; q++) if (cards[q].id === sig) throw new Error('FukugoM.tarot: 自分を表すカードが引きの中にある');
     } else {
-      cards = deal(sp.n, randOf(ctx), reversedOn, sig);
+      cards = deal(sp.n, randOf(ctx), reversedOn, sig, sp.bottom || 0);
     }
 
     var period = null;
@@ -552,7 +557,7 @@
 
   return {
     id: ID, modes: MODES.slice(), draws: true,
-    needs: { one: ['question', 'period'], three: ['question', 'period'], choice: ['question'], celtic: ['question', 'period', 'card'], horoscope: ['question', 'period'], ask: ['question'], animal: ['question'] },
+    needs: { one: ['question', 'period'], three: ['question', 'period'], soyogi5: ['question', 'period'], choice: ['question'], celtic: ['question', 'period', 'card'], horoscope: ['question', 'period'], ask: ['question'], animal: ['question'] },
     form: form, load: load, run: run, dict: dict, askHelp: askHelp, MAX_ASK: MAX_ASK,
     /* 文の部分(問いを書いて占うは qtarot も)・自分の画面を持つ占い方(ui/ask.js) */
     partsFor: function (mode) { return mode === 'ask' || mode === 'animal' ? [ID, 'qtarot'] : [ID]; }, custom: { ask: true },

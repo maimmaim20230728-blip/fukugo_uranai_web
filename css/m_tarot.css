@@ -48,6 +48,8 @@
 .tr-slot { padding: 0 6px; text-align: center; }
 .tr-row-one .tr-slot { width: 46%; max-width: 190px; }
 .tr-row-three .tr-slot { width: 33.333%; max-width: 150px; }
+/* そよぎ式5枚引きの下の列(アドバイスとボトムカード)。上の3枚と同じ大きさ */
+.tr-row-s5 .tr-slot { width: 33.333%; max-width: 150px; }
 .tr-row-two .tr-slot { width: 40%; max-width: 160px; }
 .tr-cap { margin-top: 8px; font-size: 13px; line-height: 1.5; }
 .tr-cap-pos { display: block; font-family: var(--serif); font-size: 13px; color: var(--gold-soft); letter-spacing: 0.06em; }

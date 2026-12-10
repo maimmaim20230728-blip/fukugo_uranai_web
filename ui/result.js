@@ -39,6 +39,8 @@
   var H_MK = [
     [/\.(blockNote|blockNotes|blockNotice|blockAbout|blockMethod|blockNotFound)$/, '📝'],
     [/\.blockTheme[DM]?_([a-z]+)$/, 'th'],
+    [/\.pos\.soyogi5\.4$/, '💡'],                                  // そよぎ式5枚引きのアドバイス
+    [/\.pos\.soyogi5\.5$/, '🌊'],                                  // そよぎ式5枚引きのボトムカード(深層心理)
     [/\.(blockAnswer|blockAnswerQ|h_advice|h_cond_advice|blockFocus)$/, '💡'],
     [/\.(blockSum|blockEnd|blockCore|blockAgree)$/, '✨'],
     [/\.blockSplit$/, '🔀'],

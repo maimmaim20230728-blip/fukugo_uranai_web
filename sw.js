@@ -2,7 +2,7 @@
    ・アプリのファイル 169 個(16.76 MB)を端末に置き、2回目からは通信なしで動く。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。 */
 'use strict';
-var CACHE = 'fukugo-0.5.3-ff13e23bce';
+var CACHE = 'fukugo-0.5.4-f9f3ebb1ed';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
