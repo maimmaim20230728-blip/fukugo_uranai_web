@@ -111,18 +111,18 @@
       // テーマが重ならないように先に選び、足りなければ重みの順に足す
       for (i = 0; i < r.length && lines.length < 3; i++) {
         var p = r[i].p;
-        if (seenK[p.k] || (p.th && seenTh[p.th])) continue;
+        if (p.nb || seenK[p.k] || (p.th && seenTh[p.th])) continue;
         seenK[p.k] = true; if (p.th) seenTh[p.th] = true;
         lines.push(shortOf(p));
       }
-      for (i = 0; i < r.length && lines.length < 3; i++) if (!seenK[r[i].p.k]) { seenK[r[i].p.k] = true; lines.push(shortOf(r[i].p)); }
+      for (i = 0; i < r.length && lines.length < 3; i++) if (!r[i].p.nb && !seenK[r[i].p.k]) { seenK[r[i].p.k] = true; lines.push(shortOf(r[i].p)); }
       return { length: 'brief', score: score, best: best, lines: lines };
     }
     // points
     var byTh = [], used = {};
     for (var t = 0; t < THEMES.length; t++) {
       var th = THEMES[t], got = [];
-      for (i = 0; i < r.length && got.length < 2; i++) if (r[i].p.th === th && !used[r[i].p.k]) { used[r[i].p.k] = true; got.push(shortOf(r[i].p)); }
+      for (i = 0; i < r.length && got.length < 2; i++) if (r[i].p.th === th && !r[i].p.nb && !used[r[i].p.k]) { used[r[i].p.k] = true; got.push(shortOf(r[i].p)); }
       if (got.length) byTh.push({ th: th, lines: got });
     }
     var outBlocks = [];

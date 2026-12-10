@@ -22,7 +22,9 @@
 
   function fieldHtml(f, val, ctx) {
     var label = '<span class="flabel">' + esc(tt(f.label, '')) + '</span>';
-    var s = '<div class="field" data-f="' + esc(f.id) + '" data-type="' + esc(f.type) + '">';
+    /* when: ほかの欄(選ぶ欄)の値によって見せる欄(例: 道の数が3つ以上のときだけ C の呼び名)。見せるかどうかは refreshWhen が決める */
+    var wh = f.when && f.when.f ? ' data-when="' + esc(f.when.f) + '" data-when-in="' + esc((f.when['in'] || []).join(',')) + '"' : '';
+    var s = '<div class="field" data-f="' + esc(f.id) + '" data-type="' + esc(f.type) + '"' + wh + '>';
     var i;
     if (f.type === 'profile' || f.type === 'profile2') {
       var profs = Prof.list();
@@ -113,6 +115,40 @@
     return Period.resolve(v.kind, { tz: tz, birthMs: profile ? Prof.birthMs(profile) : null });
   }
 
+  /* when の欄を、もとの欄の今の値に合わせて見せたり隠したりする */
+  function refreshWhen(root) {
+    A.all(root, '.field[data-when]').forEach(function (el) {
+      var src = root.querySelector('.field[data-f="' + el.getAttribute('data-when') + '"] .chips .chip.on');
+      var v = src ? src.getAttribute('data-v') : null;
+      var show = (el.getAttribute('data-when-in') || '').split(',').indexOf(v) >= 0;
+      if (show) el.classList.remove('hidden'); else el.classList.add('hidden');
+    });
+  }
+  /* 選ぶ欄(chips)・名前の「プロフィールから」・期間の自分で決める欄・when を動かす */
+  function bindFields(root) {
+    A.all(root, '.field').forEach(function (el) {
+      A.all(el, '.chips:not(.from-prof)').forEach(function (box) {
+        on(box, 'click', function (e) {
+          var c = e.target;
+          while (c && c !== box && !(c.classList && c.classList.contains('chip'))) c = c.parentNode;
+          if (!c || c === box) return;
+          /* 血液型は書かなくてもよい欄(空ならプロフィールの血液型)。選んだものをもう一度押すと外れる */
+          var ty = el.getAttribute('data-type');
+          if ((ty === 'blood' || ty === 'blood2') && c.classList.contains('on')) { c.classList.remove('on'); refreshWhen(root); return; }
+          A.all(box, '.chip').forEach(function (x) { x.classList.remove('on'); });
+          c.classList.add('on');
+          var cr = el.querySelector('.custom-range');
+          if (cr) cr.className = 'custom-range' + (c.getAttribute('data-v') === 'custom' ? '' : ' hidden');
+          refreshWhen(root);
+        });
+      });
+      A.all(el, '.from-prof .chip').forEach(function (c) {
+        on(c, 'click', function () { el.querySelector('[data-n=sei]').value = c.getAttribute('data-sei'); el.querySelector('[data-n=mei]').value = c.getAttribute('data-mei'); });
+      });
+    });
+    refreshWhen(root);
+  }
+
   function ctxOf(period) {
     return { now: Date.now(), period: period, settings: Store.settings(), rand: R, history: H, part: I.part, t: I.t, lang: I.lang() };
   }
@@ -138,8 +174,9 @@
       fields.forEach(function (f) {
         var v = last[f.id];
         if (v === undefined) v = f.def;
-        if ((f.type === 'profile') && !v && profs.length) v = profs[0].id;
-        if ((f.type === 'profile2') && !v && profs.length > 1) v = profs[1].id;
+        /* 前回のプロフィールが消されていたら、残っている最初の人を選ぶ */
+        if ((f.type === 'profile') && (!v || !Prof.get(v)) && profs.length) v = profs[0].id;
+        if ((f.type === 'profile2') && (!v || !Prof.get(v)) && profs.length > 1) v = profs[1].id;
         if (f.type === 'period' && !v) v = { kind: f.def || (f.periods ? f.periods[0] : 'today') };
         body += fieldHtml(f, v);
         if (f.type !== 'period' && f.type !== 'choice' && f.type !== 'toggle') needsInput = true;
@@ -149,20 +186,7 @@
       main.innerHTML = head + tabs + panel('form', tt(id + '.lab.mode_' + mode, A.methodName(id)), modeAbout + body + (needsInput ? A.privacyNote() : '') +
         '<p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
       // 選ぶ欄
-      A.all(main, '.field').forEach(function (el) {
-        A.all(el, '.chips:not(.from-prof)').forEach(function (box) {
-          on(box, 'click', function (e) {
-            var c = e.target; if (!c || !c.classList || !c.classList.contains('chip')) return;
-            A.all(box, '.chip').forEach(function (x) { x.classList.remove('on'); });
-            c.classList.add('on');
-            var cr = el.querySelector('.custom-range');
-            if (cr) cr.className = 'custom-range' + (c.getAttribute('data-v') === 'custom' ? '' : ' hidden');
-          });
-        });
-        A.all(el, '.from-prof .chip').forEach(function (c) {
-          on(c, 'click', function () { el.querySelector('[data-n=sei]').value = c.getAttribute('data-sei'); el.querySelector('[data-n=mei]').value = c.getAttribute('data-mei'); });
-        });
-      });
+      bindFields(main);
       on($('runBtn'), 'click', function () { run(id, eng, mode, fields, main); });
     });
   };
@@ -202,7 +226,7 @@
         var key = (profile ? profile.id : '-') + '|' + Period.keyOf(period) + '|' + id + '|' + mode;
         var first = H.firstDraw(key);
         if (first) { result.score = first.score; result.scoreFromFirst = first.at; }
-        else H.setFirstDraw(key, { score: result.score, at: result.at || Date.now() });
+        else H.setFirstDraw(key, { score: result.score, at: result.at || Date.now(), signs: result.signs || null });   // signs は組み合わせ占いが重ねるときに使う
       }
       var item = H.add({ kind: id, input: { mode: mode }, result: result });
       A.go('#/r/' + item.id);
@@ -215,4 +239,6 @@
   }
 
   A.ctxOf = ctxOf;
+  /* 組み合わせ占いの画面(ui/combo.js)が使う欄の部品 */
+  A.F = { fieldHtml: fieldHtml, readField: readField, bindFields: bindFields, refreshWhen: refreshWhen, periodOf: periodOf, ctxOf: ctxOf, tt: tt };
 })();

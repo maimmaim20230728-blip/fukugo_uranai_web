@@ -111,6 +111,10 @@
         '<path d="' + star4(36, 14, 4.5) + '" fill="currentColor" stroke="none"/><circle cx="30" cy="22" r="1" fill="currentColor" stroke="none"/>' +
         '<path d="M8 40 C12 37 16 37 19 39 C22 36.5 27 36.5 30 39.5" stroke-width="1.2"/>';
     },
+    combo: function () {
+      return '<circle cx="24" cy="17" r="10"/><circle cx="16.5" cy="30" r="10"/><circle cx="31.5" cy="30" r="10"/>' +
+        '<path d="' + star4(24, 25.5, 4.2) + '" fill="currentColor" stroke="none"/>';
+    },
     blood: function () {
       return '<path d="M24 7 C24 7 13 20.5 13 28 A11 11 0 0 0 35 28 C35 20.5 24 7 24 7 Z" fill="currentColor" fill-opacity="0.2"/>' +
         '<path d="M18.5 28.5 A5.5 5.5 0 0 0 22.5 34" stroke-width="1.3"/>';

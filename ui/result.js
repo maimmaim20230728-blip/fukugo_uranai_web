@@ -95,12 +95,13 @@
     return s + '</svg>';
   }
 
-  function drawCtx(result) { return { t: t, esc: esc, I: I, settings: Store.settings(), Sky: Sky, O: O, A: A, S: Snd, result: result }; }
-  function visHtml(method, vis, result) {
+  /* mute: 組み合わせ占いの中の絵には音を渡さない(混ぜる・めくる音が重ならないように。結果の音は組み合わせで1回だけ) */
+  function drawCtx(result, mute) { return { t: t, esc: esc, I: I, settings: Store.settings(), Sky: Sky, O: O, A: A, S: mute ? null : Snd, result: result }; }
+  function visHtml(method, vis, result, mute) {
     var D = window.FukugoDraw && window.FukugoDraw[method];
     if (!D || !D.html) return '';
     try {
-      var h = D.html(vis, result, drawCtx(result));
+      var h = D.html(vis, result, drawCtx(result, mute));
       if (!h) return '';   // 絵の部品が何も返さないとき(要点で小さな絵を省くときなど)は、空の箱を出さない
       return '<div class="vis vis-' + esc(vis) + '" data-vis="' + esc(vis) + '">' + h + '</div>';
     }
@@ -110,6 +111,7 @@
   A.views.r = function (main, args, alive) {
     var item = H.get(args[0]);
     if (!item) { main.innerHTML = panel('', t('ui.notFoundHeading'), '<p>' + esc(t('ui.notFoundBody')) + '</p>'); return; }
+    if (item.kind === 'combo' && A.comboResult) return A.comboResult(main, item, alive);
     var id = item.kind, res = item.result, eng = A.engine(id);
     var fresh = !!(res && res.at && (Date.now() - res.at) < 8000 && !revealed[item.id]);
     revealed[item.id] = true;
@@ -182,4 +184,6 @@
       render();
     });
   };
+
+  A.R = { unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
 })();

@@ -1,8 +1,8 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
-   ・アプリのファイル 157 個(11.29 MB)を端末に置き、2回目からは通信なしで動く。
+   ・アプリのファイル 161 個(11.39 MB)を端末に置き、2回目からは通信なしで動く。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。 */
 'use strict';
-var CACHE = 'fukugo-0.2.0-d8bd263b15';
+var CACHE = 'fukugo-0.3.0-3ba2d709d1';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
@@ -91,6 +91,7 @@ var FILES = ["./",
   "assets/tarot/wands14.webp",
   "assets/ui/card_back.svg",
   "core/astro.js",
+  "core/combo.js",
   "core/deltat.js",
   "core/files.js",
   "core/history.js",
@@ -115,6 +116,7 @@ var FILES = ["./",
   "css/app.css",
   "css/m_astrology.css",
   "css/m_blood.css",
+  "css/m_combo.css",
   "css/m_dream.css",
   "css/m_iching.css",
   "css/m_rokuyo.css",
@@ -133,6 +135,7 @@ var FILES = ["./",
   "i18n/en/ui.json",
   "i18n/ja/astrology.json",
   "i18n/ja/blood.json",
+  "i18n/ja/combo.json",
   "i18n/ja/dream.json",
   "i18n/ja/iching.json",
   "i18n/ja/koyomi.json",
@@ -144,6 +147,7 @@ var FILES = ["./",
   "i18n/ja/ui.json",
   "manifest.webmanifest",
   "ui/app.js",
+  "ui/combo.js",
   "ui/draw_astrology.js",
   "ui/draw_blood.js",
   "ui/draw_dream.js",

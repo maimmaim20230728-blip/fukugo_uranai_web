@@ -1,5 +1,5 @@
 /* そよぎ式・複合占い タロットの絵(FukugoDraw.tarot)
-   ・vis 'spread': 引いたカードを展開の形のとおりに並べる(1枚・3枚は横一列、二者択一は上に1枚と下に2列、
+   ・vis 'spread': 引いたカードを展開の形のとおりに並べる(1枚・3枚は横一列、選ぶ道は上に1枚と、道ごとの列(2つは名前つき・3つと4つは番号と下の一覧)、
      ケルト十字は十字と右の柱(2枚目は横向き)、ホロスコープ展開は12のハウスの輪と中央の鍵)。
      逆位置は絵を180度回す。カードの下か、図の下の一覧に、位置の名前とカードの名前と向きを出す。
    ・vis 'card:<i>': 位置ごとのまとまりの中の小さな1枚(じっくり読むときだけ。要点のときは図に全部あるので出さない)。
@@ -30,7 +30,7 @@
 
   function names(c, d, T) {
     return {
-      pos: T.t('tarot.lab.pos.' + d.spread + '.' + c.pos),
+      pos: T.t('tarot.lab.pos.' + (d.spread === 'choice' && d.ways > 2 ? 'choice' + d.ways : d.spread) + '.' + c.pos),
       name: T.t('tarot.lab.' + c.id),
       dir: d.reversedOn === false ? '' : T.t('tarot.lab.' + (c.rev ? 'rev' : 'up'))
     };
@@ -77,6 +77,20 @@
       s = '<div class="tr-row tr-row-' + d.spread + '">';
       for (i = 0; i < cs.length; i++) s += slot(cs[i], d, T, '');
       return s + '</div>';
+    }
+    if (d.spread === 'choice' && d.ways > 2) {
+      /* 3つと4つの道: 上に今の自分、その下に道の名前と、道ごとの近い流れの列・その先の列(番号つき)。位置の名前は図の下の一覧に */
+      var inq = (result && result.input) || {}, k = d.ways, L = ['A', 'B', 'C', 'D'], heads = '', near = '', far = '';
+      for (i = 0; i < k; i++) {
+        var nm = inq['opt' + L[i]];
+        heads += '<span class="tr-head">' + T.esc(T.t('tarot.lab.opt' + L[i]) + (nm ? ': ' + nm : '')) + '</span>';
+        near += '<div class="tr-slot">' + card(cs[1 + i], d, T, true) + '</div>';
+        far += '<div class="tr-slot">' + card(cs[1 + k + i], d, T, true) + '</div>';
+      }
+      return '<div class="tr-row tr-row-one">' + slot(cs[0], d, T, '') + '</div>' +
+        '<div class="tr-heads tr-heads-k' + k + '">' + heads + '</div>' +
+        '<div class="tr-row tr-row-k' + k + '">' + near + '</div>' +
+        '<div class="tr-row tr-row-k' + k + '">' + far + '</div>' + legend(d, T);
     }
     if (d.spread === 'choice') {
       var inp = (result && result.input) || {};

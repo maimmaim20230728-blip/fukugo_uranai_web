@@ -2,7 +2,8 @@
    ・78枚(大アルカナ22・小アルカナ56)を、端末の乱数(ctx.rand = FukugoRandom の形)で混ぜて引く。
      混ぜ方は Fisher-Yates(FukugoRandom.shuffle)。逆位置は設定 tarotReversed が true のとき、1枚ごとに bool() で決める。
      ctx.rand が関数(0以上1未満を返す)でも動く。同じ乱数の並びなら、いつも同じ引き。
-   ・占い方(mode): one(1枚引き)・three(3枚引き)・choice(二者択一)・celtic(ケルト十字)・horoscope(ホロスコープ展開)。
+   ・占い方(mode): one(1枚引き)・three(3枚引き)・choice(選ぶ道。2〜4つ。2つなら昔からの二者択一の5枚)・celtic(ケルト十字)・horoscope(ホロスコープ展開)。
+     選ぶ道は 今の自分(1枚目)+ 道ごとの近い流れ(2枚目から道の数だけ)+ 道ごとのその先(そのあと道の数だけ)。どの道も同じ枚数・同じ重みで、順位は付けない。
      位置とケルト十字の位置の意味は、Waite『The Pictorial Key to the Tarot』(1910)第3部の § 7 に沿う。
    ・引いた結果は input.draw に入れて返す。input.draw を渡すと、引き直さずにその並びで読む(履歴から開き直すとき・試験)。
    ・読み(blocks)の順: 引いたカードの図(spread) → 自分を表すカード(sig・celtic で選んだとき) → 全体の空気(air・3枚以上・二者択一は出さない) →
@@ -77,6 +78,30 @@
   };
   /* 二者択一の2つの道(1 は今の自分で、どちらの道にも入る): A の道 = 1・2・4 枚目、B の道 = 1・3・5 枚目 */
   var CHOICE_SIDES = [[0, 1, 3], [0, 2, 4]];
+  /* 選ぶ道(choice)は2〜4つ(0.3.0 から)。道の数は input.ways。無ければ渡された引きの枚数(5・7・9)から、それも無ければ2つ */
+  var WAYS = [2, 3, 4], OPTS = ['optA', 'optB', 'optC', 'optD'];
+  function waysOf(input) {
+    var w = input && input.ways != null ? +input.ways : NaN;
+    if (WAYS.indexOf(w) >= 0) return w;
+    var dl = input && input.draw && input.draw.length;
+    return dl === 7 ? 3 : (dl === 9 ? 4 : 2);
+  }
+  function choiceSpread(k) {
+    if (k === 2) return SPREADS.choice;
+    var w = [1], i;
+    for (i = 0; i < k; i++) w.push(1);
+    for (i = 0; i < k; i++) w.push(1.2);
+    return { n: 1 + 2 * k, weights: w, timeLuck: false, def: null, periods: null };
+  }
+  /* 道ごとの札の番号(0 始まり): 今の自分・その道の近い流れ・その道の先 */
+  function choiceSides(k) {
+    if (k === 2) return CHOICE_SIDES;
+    var out = [], j;
+    for (j = 0; j < k; j++) out.push([0, 1 + j, 1 + k + j]);
+    return out;
+  }
+  /* 位置の文のキーに使う展開の名前(2つの道は今までどおり choice・3つと4つは choice3・choice4) */
+  function posName(mode, k) { return mode === 'choice' && k > 2 ? 'choice' + k : mode; }
 
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function round3(x) { return Math.round(x * 1000) / 1000; }
@@ -196,11 +221,11 @@
     return out;
   }
 
-  /* 二者択一の「同じ位の重なり」: A の道(1・2・4枚目)と B の道(1・3・5枚目)を別々に数え、同じキーは1つにする */
+  /* 選ぶ道の「同じ位の重なり」: 道ごと(2つなら A の道 = 1・2・4枚目と B の道 = 1・3・5枚目)に別々に数え、同じキーは1つにする */
   function choiceRec(cards) {
-    var out = [], seen = {}, s, k, list;
-    for (s = 0; s < CHOICE_SIDES.length; s++) {
-      list = recKeys(analyze(CHOICE_SIDES[s].map(function (i) { return cards[i]; })));
+    var out = [], seen = {}, s, k, list, sides = choiceSides((cards.length - 1) / 2);
+    for (s = 0; s < sides.length; s++) {
+      list = recKeys(analyze(sides[s].map(function (i) { return cards[i]; })));
       for (k = 0; k < list.length; k++) if (!seen[list[k].key]) { seen[list[k].key] = true; out.push(list[k]); }
     }
     out.sort(function (x, y) { return RANK_NAMES.indexOf(y.rank) - RANK_NAMES.indexOf(x.rank); });
@@ -338,7 +363,8 @@
   function cleanText(s, max) { return String(s == null ? '' : s).replace(/^[\s　]+|[\s　]+$/g, '').slice(0, max); }
 
   function buildBlocks(mode, cards, theme, sig, reversedOn, themes) {
-    var sp = SPREADS[mode], blocks = [], i, maxW = 0, digs = dignities(mode, cards);
+    var kw = mode === 'choice' ? (cards.length - 1) / 2 : 0, pn = posName(mode, kw);
+    var sp = mode === 'choice' ? choiceSpread(kw) : SPREADS[mode], blocks = [], i, maxW = 0, digs = dignities(mode, cards);
     for (i = 0; i < sp.weights.length; i++) if (sp.weights[i] > maxW) maxW = sp.weights[i];
     var a = analyze(cards);
 
@@ -352,12 +378,15 @@
     for (i = 0; i < cards.length; i++) {
       var c = cards[i], th = posTheme(mode, i, theme), dir = c.rev ? 'rev' : 'up', n = i + 1;
       /* 1枚引きは位置の枠の文を一番軽く(ひとことの2行目に、カードの文より先に出ない・枠だけが残らない) */
-      var ps = [Reading.para(K('frame.' + mode + '.' + n), mode === 'one' ? 0.1 : 0.3, null, null)];
+      var ps = [Reading.para(K('frame.' + pn + '.' + n), mode === 'one' ? 0.1 : 0.3, null, null)];
       if (mode === 'celtic') ps.push(Reading.para(K('pkt.pos.celtic.' + n), 0.1, null, null));
       ps.push(Reading.para(K('card.' + c.id + '.' + dir + '.' + th), round3(clamp01((0.5 + 0.5 * sp.weights[i] / maxW) * digs[i].mult)), th, toneOf(c.id, c.rev, th)));
       if (digs[i].level !== 'none') ps.push(Reading.para(K(edKey(digs[i].level, c)), ED_W, null, null, null));
       ps.push(Reading.para(K('pkt.' + c.id + '.' + dir), 0.1, null, null));
-      blocks.push(Reading.block('pos' + n, K('lab.pos.' + mode + '.' + n), ps, 'card:' + i, null));
+      /* 選ぶ道の、道ごとの札(2枚目から)は、ひとことと要点のテーマの欄に出さない。どの道も、自分のまとまりの中で同じ形で読む
+         (同じ重みは先に出た順に並ぶので、出すと A の道ばかりが要約に出てしまう) */
+      if (mode === 'choice' && i > 0) ps.forEach(function (p) { p.nb = true; });
+      blocks.push(Reading.block('pos' + n, K('lab.pos.' + pn + '.' + n), ps, 'card:' + i, null));
     }
 
     if (mode === 'celtic') {
@@ -390,21 +419,25 @@
   }
   function form(mode) {
     if (!SPREADS[mode]) throw new Error('FukugoM.tarot: 知らない占い方 ' + mode);
-    if (mode === 'one') {
-      return [themeField(), periodField(mode),
-        { id: 'question', type: 'text', label: K('lab.f_question'), max: MAX_Q, ph: K('lab.ph_question'), note: K('lab.noteQuestion') }];
-    }
-    if (mode === 'three') return [themeField(), periodField(mode)];
+    /* 問い(どの占い方にもある。書かなくてもよい。読みの文には入らず、図の上に出るだけ) */
+    var q = { id: 'question', type: 'text', label: K('lab.f_question'), max: MAX_Q, ph: K(mode === 'choice' ? 'lab.ph_questionChoice' : 'lab.ph_question'), note: K('lab.noteQuestion') };
+    if (mode === 'one') return [themeField(), periodField(mode), q];
+    if (mode === 'three') return [themeField(), periodField(mode), q];
     if (mode === 'choice') {
+      /* 道の数(2〜4)。C と D の呼び名の欄は、道の数が足りるときだけ見せる(when) */
       return [themeField(),
+        { id: 'ways', type: 'choice', label: K('lab.f_ways'), def: '2', options: WAYS.map(function (w) { return { v: String(w), label: K('lab.ways_' + w) }; }) },
+        q,
         { id: 'optA', type: 'text', label: K('lab.f_optA'), max: MAX_OPT },
-        { id: 'optB', type: 'text', label: K('lab.f_optB'), max: MAX_OPT, note: K('lab.noteChoice') }];
+        { id: 'optB', type: 'text', label: K('lab.f_optB'), max: MAX_OPT, note: K('lab.noteChoice') },
+        { id: 'optC', type: 'text', label: K('lab.f_optC'), max: MAX_OPT, when: { f: 'ways', in: ['3', '4'] } },
+        { id: 'optD', type: 'text', label: K('lab.f_optD'), max: MAX_OPT, when: { f: 'ways', in: ['4'] } }];
     }
     if (mode === 'celtic') {
-      return [themeField(), periodField(mode),
+      return [themeField(), periodField(mode), q,
         { id: 'significator', type: 'card', label: K('lab.f_significator'), options: COURTS.slice(), def: 'none', none: K('lab.sig_none'), note: K('lab.noteSignificator') }];
     }
-    return [periodField(mode)];
+    return [periodField(mode), q];
   }
 
   /* 表を読む(ブラウザで一度だけ。Node では最初から入っている) */
@@ -416,6 +449,8 @@
   function run(mode, input, ctx) {
     var sp = SPREADS[mode];
     if (!sp) throw new Error('FukugoM.tarot: 知らない占い方 ' + mode);
+    var ways = mode === 'choice' ? waysOf(input) : 0;
+    if (mode === 'choice') sp = choiceSpread(ways);
     if (!T) throw new Error('FukugoM.tarot: 表(' + TONE_PATH + ')がまだ読まれていない(load を先に)');
     input = input || {}; ctx = ctx || {};
     var now = ctx.now != null ? ctx.now : Date.now();
@@ -453,9 +488,12 @@
 
     var used = {};
     if (mode !== 'horoscope') used.theme = theme;
-    var question = mode === 'one' ? cleanText(input.question, MAX_Q) : '';       // 問いの欄があるのは1枚引きだけ
+    var question = cleanText(input.question, MAX_Q);       // 問いはどの占い方にもある(0.3.0 から)
     if (question) used.question = question;
-    if (mode === 'choice') { used.optA = cleanText(input.optA, MAX_OPT); used.optB = cleanText(input.optB, MAX_OPT); }
+    if (mode === 'choice') {
+      for (var oi = 0; oi < ways; oi++) used[OPTS[oi]] = cleanText(input[OPTS[oi]], MAX_OPT);
+      if (ways > 2) used.ways = ways;      // 2つのときは今までどおり(履歴の形を変えない)
+    }
     if (mode === 'celtic') used.significator = sig || 'none';
     used.draw = cards.map(function (c) { return { id: c.id, rev: c.rev }; });
 
@@ -464,6 +502,7 @@
       cards: cards.map(function (c, i) { return { id: c.id, rev: c.rev, pos: i + 1, th: posTheme(mode, i, theme), ed: digs[i].level === 'none' ? null : digs[i].level }; }),
       counts: { majors: a.majors, minors: a.minors, courts: a.courts, rev: a.rev, suit: clone(a.suit) }
     };
+    if (mode === 'choice' && ways > 2) data.ways = ways;
     return {
       v: 1, method: ID, mode: mode, at: now, period: period,
       input: used, data: data, blocks: blocks, signs: signs,
@@ -473,9 +512,9 @@
 
   return {
     id: ID, modes: MODES.slice(), draws: true,
-    needs: { one: ['question', 'period'], three: ['period'], choice: ['question'], celtic: ['period', 'card'], horoscope: ['period'] },
+    needs: { one: ['question', 'period'], three: ['question', 'period'], choice: ['question'], celtic: ['question', 'period', 'card'], horoscope: ['question', 'period'] },
     form: form, load: load, run: run,
-    CARDS: CARDS, COURTS: COURTS, SUITS: SUITS, THEMES: THEMES.slice(), SPREADS: SPREADS, HOUSE_THEMES: HOUSE_THEMES, PAIRS: PAIRS, RANK_NAMES: RANK_NAMES,
+    WAYS: WAYS, waysOf: waysOf, choiceSides: choiceSides, CARDS: CARDS, COURTS: COURTS, SUITS: SUITS, THEMES: THEMES.slice(), SPREADS: SPREADS, HOUSE_THEMES: HOUSE_THEMES, PAIRS: PAIRS, RANK_NAMES: RANK_NAMES,
     info: info, deal: deal, analyze: analyze, dignities: dignities, FOE: FOE, ED_MULT: ED_MULT, ED_LEVELS: ED_LEVELS, ED_SUIT_KEY: ED_SUIT_KEY, edKey: edKey, ED_LINES: ED_LINES, ED_W: ED_W, relKeys: relKeys, recKeys: recKeys, sumLevel: sumLevel, lean: lean, toneOf: toneOf, posTheme: posTheme,
     SUM_TONE: SUM_TONE, PAIR_TONE: PAIR_TONE, PERIODS: PERIODS.slice(), CHOICE_SIDES: CHOICE_SIDES, tableStats: tableStats, tone: function () { return T; }
   };

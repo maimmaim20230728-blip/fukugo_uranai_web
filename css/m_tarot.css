@@ -57,6 +57,17 @@
 .tr-onecap .tr-cap-dir { display: inline; margin-left: 0.3em; }
 .tr-heads { display: -webkit-box; display: -webkit-flex; display: flex; margin: 0 0 8px; }
 .tr-head { display: block; width: 50%; text-align: center; font-family: var(--serif); font-size: 15px; color: var(--gold-soft); letter-spacing: 0.08em; }
+/* 選ぶ道の3つと4つ(道の名前の列とカードの列をそろえる) */
+.tr-heads-k3, .tr-heads-k4 { margin-left: -6px; margin-right: -6px; }
+.tr-heads-k3 .tr-head, .tr-row-k3 .tr-slot { width: 33.333%; }
+.tr-heads-k4 .tr-head, .tr-row-k4 .tr-slot { width: 25%; }
+.tr-row-k3 .tr-slot { max-width: 130px; }
+.tr-row-k4 .tr-slot { max-width: 110px; padding: 0 4px; }
+/* 道の名前の列も、カードの列と同じ上限の幅で中央に寄せる(広い画面でずれないように) */
+.tr-heads-k3, .tr-heads-k4 { -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
+.tr-heads-k3 .tr-head { max-width: 130px; }
+.tr-heads-k4 .tr-head { max-width: 110px; }
+.tr-heads-k3 .tr-head, .tr-heads-k4 .tr-head { padding: 0 3px; font-size: 13px; letter-spacing: 0.02em; word-break: break-all; }
 
 /* ── 場所の決まった並び(ケルト十字・ホロスコープ展開) ── */
 .tr-board { position: relative; width: 100%; margin: 0 auto 12px; }

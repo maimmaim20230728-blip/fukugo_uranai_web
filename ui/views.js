@@ -30,6 +30,16 @@
     });
     grid += '</div>';
     if (!A.methods().length) grid = '<p class="note center">' + esc(t('ui.noMethods')) + '</p>';
+    /* 組み合わせて占う(第2段)。「自分で選ぶ」を先頭に、用意した組み合わせを並べる */
+    var combos = '';
+    if (window.FukugoCombo && A.methods().length) {
+      combos = '<p class="note center">' + esc(t('ui.comboLead')) + '</p><div class="combos">';
+      window.FukugoCombo.ORDER.forEach(function (c) {
+        combos += '<a class="combo-link' + (c === 'custom' ? ' combo-main' : '') + '" href="#/c/' + c + '">' + (c === 'custom' ? O.emblem('combo') : '') +
+          '<span class="cl-name">' + esc(t('ui.c_' + c)) + '</span><span class="cl-about">' + esc(t('ui.cAbout_' + c)) + '</span></a>';
+      });
+      combos += '</div>';
+    }
     var profs = Prof.list();
     var pbody;
     if (!profs.length) {
@@ -44,6 +54,7 @@
       '<h1 class="app-name">' + esc(t('ui.appName')) + '</h1>' +
       '<p class="app-sub">' + esc(t('ui.appTagline')) + '</p>' + today + '</header>' +
       O.divider('d1') +
+      (combos ? panel('combos', t('ui.comboHeading'), combos) : '') +
       panel('methods', t('ui.methodsHeading'), grid) +
       panel('profiles', t('ui.profilesHeading'), pbody + A.privacyNote()) +
       '<p class="center"><button class="link-btn" id="guideBtn" type="button">' + esc(t('ui.guideAgain')) + '</button></p>';
@@ -193,7 +204,8 @@
       list.forEach(function (x) {
         var r = x.result || {};
         var who = r.input && r.input.profile ? (r.input.profile.label || '') : '';
-        body += '<li><a href="#/r/' + esc(x.id) + '"><span class="h-emb">' + O.emblem(x.kind) + '</span><span class="h-txt"><span class="h-name">' + esc(A.methodName(x.kind)) + (who ? '  ' + esc(who) : '') + '</span>' +
+        var hname = x.kind === 'combo' ? t('ui.m_combo') + '  ' + t('ui.c_' + (r.mode || 'custom')) : A.methodName(x.kind);
+        body += '<li><a href="#/r/' + esc(x.id) + '"><span class="h-emb">' + O.emblem(x.kind) + '</span><span class="h-txt"><span class="h-name">' + esc(hname) + (who ? '  ' + esc(who) : '') + '</span>' +
           '<span class="h-sub">' + esc(A.fmtDateTime(x.at, Period.defaultTz())) + (r.period ? '  ' + esc(t('ui.period_' + r.period.kind)) : '') + '</span></span></a>' +
           '<button type="button" class="h-del" data-id="' + esc(x.id) + '" aria-label="' + esc(t('ui.deleteOne')) + '">×</button></li>';
       });
