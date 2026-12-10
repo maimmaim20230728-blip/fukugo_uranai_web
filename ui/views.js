@@ -45,14 +45,14 @@
     if (!profs.length) {
       pbody = '<p>' + esc(t('ui.profileEmpty')) + '</p><a class="btn" href="#/profile/new">' + esc(t('ui.profileAddFirst')) + '</a>';
     } else {
-      pbody = '<ul class="plist">';
-      /* 生まれの情報は、ぱっと見では見えないようにする(0.5.0)。「生まれの情報を見る」を押した人のぶんだけ出る。開き直すとまた隠れる */
+      /* 生まれの情報は、ぱっと見では見えないようにする。名前ごと全部を1つの箱に入れて隠し、「生まれの情報を見る」1つで全員ぶんをいっぺんに開け閉めする(0.5.6・ヒロさん「名前ごと隠す」)。開き直すとまた隠れる */
+      pbody = '<p class="pl-peek-row"><button type="button" class="btn sub pl-peek" id="plPeek" aria-expanded="false" aria-controls="plBox">' + esc(t('ui.birthShow')) + '</button></p>' +
+        '<div id="plBox" class="hidden"><ul class="plist">';
       profs.forEach(function (x) {
-        pbody += '<li><a href="#/profile/' + esc(x.id) + '"><span class="pl-name">' + esc(x.label || t('ui.profileNoName')) + '</span></a>' +
-          '<div class="pl-peek-row"><button type="button" class="link-btn pl-peek" aria-expanded="false">' + esc(t('ui.birthShow')) + '</button>' +
-          '<span class="pl-sub hidden">' + esc(birthLine(x)) + '</span></div></li>';
+        pbody += '<li><a href="#/profile/' + esc(x.id) + '"><span class="pl-name">' + esc(x.label || t('ui.profileNoName')) + '</span>' +
+          '<span class="pl-sub">' + esc(birthLine(x)) + '</span></a></li>';
       });
-      pbody += '</ul><a class="btn sub" href="#/profile/new">' + esc(t('ui.profileAdd')) + '</a>';
+      pbody += '</ul></div><a class="btn sub" href="#/profile/new">' + esc(t('ui.profileAdd')) + '</a>';
     }
     main.innerHTML =
       '<header class="hero">' + Sky.moonSvg(ph.angle, 120, 'hm') +
@@ -64,7 +64,7 @@
       panel('profiles', t('ui.profilesHeading'), pbody + A.privacyNote()) +
       '<p class="center"><button class="link-btn" id="guideBtn" type="button">' + esc(t('ui.guideAgain')) + '</button></p>';
     on($('guideBtn'), 'click', function () { A.guide(true); });
-    A.all(main, '.pl-peek').forEach(function (btn) { on(btn, 'click', function () { peek(btn, btn.parentNode.querySelector('.pl-sub')); }); });
+    if ($('plPeek')) on($('plPeek'), 'click', function () { peek($('plPeek'), $('plBox')); });
   };
 
   /* 押すと見える・もう一度押すと隠れる(生まれの情報) */
