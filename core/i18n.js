@@ -27,6 +27,109 @@
   var CODES = LANGS.map(function (l) { return l.code; });
   var INTL_LOCALE = { ja: 'ja-JP', en: 'en', zh: 'zh-CN', hi: 'hi-IN', ru: 'ru-RU', bn: 'bn-IN', es: 'es', mr: 'mr-IN', ta: 'ta-IN', fr: 'fr', pt: 'pt', th: 'th-TH' };
 
+  /* ── 日本語以外の端末で開いた人への、はじめの案内(案18・0.5.6) ──
+     画面と占いの文は、いまは日本語だけ(app.js の READY)。日本語以外の端末には、使い方と「入れたものは端末の中だけ」と
+     「画面と占いの文は日本語だけ」の一言を、その人の言語で出す。短い文だけを、この小さな表で持つ。
+     表にない言語(自信を持って書けていない言語)は英語に落とす。電話番号は書かない。
+     文はすべて、やさしい言い方で、ダッシュ記号・びっくりやはてなの記号を使わない。 */
+  var INTRO = {
+    en: {
+      title: 'Welcome to Soyogi Fukugo Uranai',
+      usage: 'Choose a reading on the home screen, enter what it needs and press the button. The nine kinds of divination can be read one at a time or together. Results come in three lengths, and the score is only a rough guide to the flow of that period.',
+      privacy: 'Your birth date, name, dreams and other entries are saved only on this device. They are never sent anywhere.',
+      jaOnly: 'The screens and the text of the readings are in Japanese only for now.',
+      help: 'If things feel heavy, you can look for a helpline in your own country.',
+      helpLabel: 'Find a helpline (a list of services around the world)',
+      ok: 'OK',
+      again: 'Read the introduction again'
+    },
+    zh: {
+      title: '欢迎使用 Soyogi Fukugo Uranai',
+      usage: '在首页选择一种占卜，输入所需的内容，然后按下按钮。九种占卜可以单独看，也可以叠加起来看。结果有三种篇幅，分数只是这段时间走势的大致参考。',
+      privacy: '您输入的出生日期、姓名、梦的内容等，只保存在这台设备里，不会被发送到任何地方。',
+      jaOnly: '目前，画面和占卜的文字只有日语。',
+      help: '如果觉得难受，可以在这里查找您所在国家的求助热线。',
+      helpLabel: '查找求助热线（世界各地的服务列表）',
+      ok: '好的',
+      again: '再看一次简介'
+    },
+    hi: {
+      title: 'Soyogi Fukugo Uranai में आपका स्वागत है',
+      usage: 'होम स्क्रीन पर कोई भविष्यवाणी चुनें, ज़रूरी जानकारी भरें और बटन दबाएँ। नौ तरह की भविष्यवाणियाँ एक एक करके भी देखी जा सकती हैं और मिलाकर भी। नतीजे तीन लंबाइयों में मिलते हैं, और अंक केवल उस अवधि के रुझान का मोटा अंदाज़ा हैं।',
+      privacy: 'आपकी जन्म तिथि, नाम, सपनों की बातें और बाकी जानकारी केवल इसी डिवाइस में सेव रहती है। यह कहीं भी नहीं भेजी जाती।',
+      jaOnly: 'फ़िलहाल स्क्रीन और भविष्यवाणियों का पाठ केवल जापानी भाषा में है।',
+      help: 'अगर मन भारी हो, तो यहाँ अपने देश की हेल्पलाइन ढूँढ सकते हैं।',
+      helpLabel: 'हेल्पलाइन ढूँढें (दुनिया भर की सेवाओं की सूची)',
+      ok: 'ठीक है',
+      again: 'परिचय फिर से पढ़ें'
+    },
+    ru: {
+      title: 'Добро пожаловать в Soyogi Fukugo Uranai',
+      usage: 'На главном экране выберите гадание, введите нужные данные и нажмите кнопку. Девять видов гаданий можно смотреть по отдельности или вместе. Результат доступен в трёх объёмах, а баллы лишь примерно показывают ход периода.',
+      privacy: 'Дата рождения, имя, содержание снов и другие введённые данные хранятся только на этом устройстве. Они никуда не отправляются.',
+      jaOnly: 'Пока экраны и тексты гаданий есть только на японском языке.',
+      help: 'Если вам тяжело, здесь можно найти телефон доверия в вашей стране.',
+      helpLabel: 'Найти линию помощи (список служб по всему миру)',
+      ok: 'Понятно',
+      again: 'Прочитать введение ещё раз'
+    },
+    es: {
+      title: 'Te damos la bienvenida a Soyogi Fukugo Uranai',
+      usage: 'En la pantalla de inicio elige una lectura, escribe lo que necesita y pulsa el botón. Las nueve clases de adivinación se pueden leer por separado o combinadas. Los resultados tienen tres longitudes, y la puntuación es solo una guía aproximada del ritmo de ese periodo.',
+      privacy: 'Tu fecha de nacimiento, tu nombre, tus sueños y lo demás que escribas se guardan solo en este dispositivo. No se envían a ningún lugar.',
+      jaOnly: 'Por ahora, las pantallas y los textos de las lecturas están solo en japonés.',
+      help: 'Si estás pasando un momento difícil, aquí puedes buscar una línea de ayuda de tu país.',
+      helpLabel: 'Buscar una línea de ayuda (lista de servicios de todo el mundo)',
+      ok: 'Entendido',
+      again: 'Ver la introducción otra vez'
+    },
+    fr: {
+      title: 'Bienvenue dans Soyogi Fukugo Uranai',
+      usage: "Sur l'écran d'accueil, choisissez une lecture, saisissez ce qu'il faut et appuyez sur le bouton. Les neuf sortes de divination se lisent séparément ou ensemble. Les résultats existent en trois longueurs, et le score n'est qu'une indication approximative de la tendance de la période.",
+      privacy: "Votre date de naissance, votre nom, vos rêves et les autres informations saisies sont conservés uniquement sur cet appareil. Elles ne sont envoyées nulle part.",
+      jaOnly: 'Pour le moment, les écrans et les textes des lectures sont uniquement en japonais.',
+      help: "Si vous traversez un moment difficile, vous pouvez chercher ici une ligne d'écoute de votre pays.",
+      helpLabel: "Trouver une ligne d'écoute (liste de services dans le monde)",
+      ok: 'Compris',
+      again: "Revoir l'introduction"
+    },
+    pt: {
+      title: 'Este é o Soyogi Fukugo Uranai',
+      usage: 'Na tela inicial, escolha uma leitura, preencha o que ela pede e toque no botão. As nove formas de adivinhação podem ser lidas separadas ou combinadas. Os resultados têm três tamanhos, e a pontuação é só uma indicação aproximada do ritmo do período.',
+      privacy: 'Sua data de nascimento, seu nome, seus sonhos e o que mais você digitar ficam guardados somente neste aparelho. Nada é enviado para lugar nenhum.',
+      jaOnly: 'Por enquanto, as telas e os textos das leituras estão somente em japonês.',
+      help: 'Se você está passando por um momento difícil, pode procurar aqui uma linha de apoio do seu país.',
+      helpLabel: 'Procurar uma linha de apoio (lista de serviços do mundo todo)',
+      ok: 'Entendi',
+      again: 'Ver a introdução de novo'
+    },
+    th: {
+      title: 'ยินดีต้อนรับสู่ Soyogi Fukugo Uranai',
+      usage: 'เลือกคำทำนายจากหน้าแรก กรอกข้อมูลที่ต้องใช้ แล้วกดปุ่ม คำทำนายทั้งเก้าแบบอ่านแยกกันหรืออ่านรวมกันก็ได้ ผลลัพธ์มีสามความยาว และคะแนนเป็นเพียงแนวทางคร่าว ๆ ของช่วงเวลานั้น',
+      privacy: 'วันเกิด ชื่อ เรื่องความฝัน และข้อมูลอื่นที่กรอก จะเก็บไว้ในอุปกรณ์เครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ไหน',
+      jaOnly: 'ตอนนี้หน้าจอและข้อความคำทำนายมีเป็นภาษาญี่ปุ่นเท่านั้น',
+      help: 'หากรู้สึกหนักใจ คุณสามารถค้นหาสายด่วนช่วยเหลือของประเทศคุณได้ที่นี่',
+      helpLabel: 'ค้นหาสายด่วนช่วยเหลือ (รายชื่อบริการทั่วโลก)',
+      ok: 'เข้าใจแล้ว',
+      again: 'ดูคำแนะนำอีกครั้ง'
+    }
+  };   // bn・mr・ta は、まだ自信を持って書けていないので、英語に落とす
+  function intro(code) { return INTRO[code] || INTRO.en; }
+  function hasIntro(code) { return Object.prototype.hasOwnProperty.call(INTRO, code); }
+
+  /* ── 相談窓口のリンク(言語ごとに差し替えられる表)。日本語は今までの窓口。日本以外は、世界の相談先を国ごとに探せる一覧のページ
+     (Find A Helpline。ThroughLine が運営。国際自殺予防学会のページからも紹介されていることを確かめた)。電話番号は書かない ── */
+  var WORLD_HELP = 'https://findahelpline.com/';
+  var HELP = {
+    ja: { mamoru: 'https://www.mhlw.go.jp/mamorouyokokoro/', dv: 'https://soudanplus.jp/', list: 'https://www.mhlw.go.jp/mamorouyokokoro/' }
+  };
+  /* kind: 'mamoru'(心の相談) か 'dv'。ほかの言語の表を足すときは HELP['xx'] = { mamoru:…, dv:…, list:… } を足す */
+  function helpUrl(code, kind) {
+    var h = HELP[code];
+    if (!h) return WORLD_HELP;
+    return h[kind] || h.list || WORLD_HELP;
+  }
+
   var lang = 'ja';
   var dict = {};          // 読み込んだ文(部分ごと)
   var loader = null;      // (lang, part) → Promise<object>。ブラウザでは fetch、試験では fs
@@ -92,6 +195,6 @@
     return new Intl.DateTimeFormat(locale(), o).format(new Date(ms));
   }
 
-  return { LANGS: LANGS, CODES: CODES, detect: detect, setLoader: setLoader, use: use, need: need, has: has, part: part, exists: exists, t: t,
+  return { LANGS: LANGS, CODES: CODES, detect: detect, intro: intro, hasIntro: hasIntro, helpUrl: helpUrl, setLoader: setLoader, use: use, need: need, has: has, part: part, exists: exists, t: t,
     lang: function () { return lang; }, locale: locale, formatNumber: formatNumber, formatDate: formatDate };
 });

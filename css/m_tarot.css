@@ -4,7 +4,7 @@
    ・ケルト十字の並べ方は Waite の図に合わせる。図では「自分を表すカード」が左を向くので、6(これの前)は左・5(これの後ろ)は右。
      5と6を入れ替えたいときは、下の .tr-bc .tr-p5 と .tr-bc .tr-p6 の left を入れ替える。 */
 .tr-fig { margin: 4px 0 10px; }
-.tr-q { margin: 0 0 12px; text-align: center; font-size: 14px; color: var(--text-dim); }
+.tr-q { margin: 0 0 12px; text-align: center; font-size: 0.875rem; color: var(--text-dim); }
 .tr-qk { margin-right: 0.4em; color: var(--gold); letter-spacing: 0.1em; }
 
 /* 自分を表すカード */
@@ -12,8 +12,8 @@
 .tr-mini { display: block; width: 44px; margin-right: 10px; -webkit-flex-shrink: 0; flex-shrink: 0; }
 .tr-mini img { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px var(--panel-edge); }
 .tr-sigtext { display: block; text-align: left; }
-.tr-sigk { display: block; font-size: 12px; color: var(--gold); letter-spacing: 0.08em; }
-.tr-sign { display: block; font-family: var(--serif); font-size: 16px; color: var(--gold-soft); }
+.tr-sigk { display: block; font-size: 0.75rem; color: var(--gold); letter-spacing: 0.08em; }
+.tr-sign { display: block; font-family: var(--serif); font-size: 1rem; color: var(--gold-soft); }
 
 /* ── カード1枚(めくれる) ── */
 .tr-card { position: relative; width: 100%; padding-top: 168%; }
@@ -40,7 +40,7 @@
 .tr-card.rev .tr-front img { -webkit-transform: rotate(180deg); transform: rotate(180deg); }
 .tr-no {
   position: absolute; top: -6px; left: -6px; z-index: 3; width: 20px; height: 20px; border-radius: 50%;
-  font-size: 12px; line-height: 20px; text-align: center; color: var(--night-0); background: var(--gold); pointer-events: none;
+  font-size: 0.75rem; line-height: 20px; text-align: center; color: var(--night-0); background: var(--gold); pointer-events: none;
 }
 
 /* ── 横並び(1枚・3枚・二者択一) ── */
@@ -51,14 +51,14 @@
 /* そよぎ式5枚引きの下の列(アドバイスとボトムカード)。上の3枚と同じ大きさ */
 .tr-row-s5 .tr-slot { width: 33.333%; max-width: 150px; }
 .tr-row-two .tr-slot { width: 40%; max-width: 160px; }
-.tr-cap { margin-top: 8px; font-size: 13px; line-height: 1.5; }
-.tr-cap-pos { display: block; font-family: var(--serif); font-size: 13px; color: var(--gold-soft); letter-spacing: 0.06em; }
+.tr-cap { margin-top: 8px; font-size: 0.8125rem; line-height: 1.5; }
+.tr-cap-pos { display: block; font-family: var(--serif); font-size: 0.8125rem; color: var(--gold-soft); letter-spacing: 0.06em; }
 .tr-cap-name { color: var(--text); }
 .tr-cap .tr-cap-name { display: block; }
-.tr-cap-dir { display: block; font-size: 12px; color: var(--gold); }
+.tr-cap-dir { display: block; font-size: 0.75rem; color: var(--gold); }
 .tr-onecap .tr-cap-dir { display: inline; margin-left: 0.3em; }
 .tr-heads { display: -webkit-box; display: -webkit-flex; display: flex; margin: 0 0 8px; }
-.tr-head { display: block; width: 50%; text-align: center; font-family: var(--serif); font-size: 15px; color: var(--gold-soft); letter-spacing: 0.08em; }
+.tr-head { display: block; width: 50%; text-align: center; font-family: var(--serif); font-size: 0.9375rem; color: var(--gold-soft); letter-spacing: 0.08em; }
 /* 選ぶ道の3つと4つ(道の名前の列とカードの列をそろえる) */
 .tr-heads-k3, .tr-heads-k4 { margin-left: -6px; margin-right: -6px; }
 .tr-heads-k3 .tr-head, .tr-row-k3 .tr-slot { width: 33.333%; }
@@ -69,7 +69,7 @@
 .tr-heads-k3, .tr-heads-k4 { -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
 .tr-heads-k3 .tr-head { max-width: 130px; }
 .tr-heads-k4 .tr-head { max-width: 110px; }
-.tr-heads-k3 .tr-head, .tr-heads-k4 .tr-head { padding: 0 3px; font-size: 13px; letter-spacing: 0.02em; word-break: break-all; }
+.tr-heads-k3 .tr-head, .tr-heads-k4 .tr-head { padding: 0 3px; font-size: 0.8125rem; letter-spacing: 0.02em; word-break: break-all; }
 
 /* ── 場所の決まった並び(ケルト十字・ホロスコープ展開) ── */
 .tr-board { position: relative; width: 100%; margin: 0 auto 12px; }
@@ -104,18 +104,18 @@
 .tr-bh .tr-p13 { left: 43%; top: 40.95%; }
 
 /* 位置と札の一覧 */
-.tr-legend { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.tr-legend { margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.8125rem; }
 .tr-li { padding: 4px 0; border-bottom: 1px dotted var(--panel-edge); }
 .tr-lpos { color: var(--text-dim); }
 .tr-lcard { color: var(--gold-soft); }
-.tr-hint { margin: 10px 0 0; text-align: center; font-size: 12px; color: var(--text-dim); }
+.tr-hint { margin: 10px 0 0; text-align: center; font-size: 0.75rem; color: var(--text-dim); }
 
 /* 位置ごとのまとまりの中の小さな1枚(tr-one など並べ方の名前は、並べ方の枠 tr-fig の印に使うので、ここでは使わない) */
 .tr-minirow { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 0 0 8px; }
 .tr-thumb { display: block; width: 52px; margin-right: 10px; -webkit-flex-shrink: 0; flex-shrink: 0; }
 .tr-thumb img { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px var(--panel-edge); }
 .tr-thumb.rev img { -webkit-transform: rotate(180deg); transform: rotate(180deg); }
-.tr-onecap { font-size: 14px; }
+.tr-onecap { font-size: 0.875rem; }
 
 /* ── 混ぜる動き ── */
 .tr-shuffle .tr-in { -webkit-animation: tr-shuffle 0.6s ease-in-out 2; animation: tr-shuffle 0.6s ease-in-out 2; }
@@ -126,7 +126,7 @@
 .chips.cardpick { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
 .chip.cpick {
   display: block; -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 74px; min-height: 0; padding: 4px; border-radius: 8px;
-  text-align: center; font-size: 11px; line-height: 1.3;
+  text-align: center; font-size: 0.6875rem; line-height: 1.3;
 }
 .cpick img { display: block; width: 100%; height: auto; margin-bottom: 3px; border-radius: 3px; }
 .cpick img, .cpick .cpick-name { pointer-events: none; }   /* 押したところが、ボタンそのものになるように(ui/form.js はボタンの押しを見ている) */
@@ -144,37 +144,37 @@
 .tr-many { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .tr-many .tr-slot { width: 33.333%; max-width: 140px; margin-bottom: 14px; }
 .tr-many-s .tr-slot { width: 25%; max-width: 112px; padding: 0 4px; }
-.tr-many-s .tr-cap { font-size: 12px; }
-.tr-many-s .tr-cap-pos { font-size: 12px; letter-spacing: 0.02em; }
+.tr-many-s .tr-cap { font-size: 0.75rem; }
+.tr-many-s .tr-cap-pos { font-size: 0.75rem; letter-spacing: 0.02em; }
 .tr-many .tr-cap-pos { letter-spacing: 0.02em; }
 .tr-ph { display: inline-block; }
-.tr-qno { display: block; font-family: var(--sans); font-size: 11px; letter-spacing: 0.04em; color: var(--text-dim); }
+.tr-qno { display: block; font-family: var(--sans); font-size: 0.6875rem; letter-spacing: 0.04em; color: var(--text-dim); }
 /* 問いの欄・確かめのカード・直す画面 */
 .ask-q { min-height: 112px; resize: vertical; line-height: 1.6; }
-.ask-count { margin: 2px 0 0; text-align: right; font-size: 12px; color: var(--text-dim); }
+.ask-count { margin: 2px 0 0; text-align: right; font-size: 0.75rem; color: var(--text-dim); }
 .ask-btns { margin: 18px 0 4px; text-align: center; }
 .ask-btns .btn { display: block; width: 100%; max-width: 360px; margin: 10px auto 0; }
 .ask-msg { line-height: 1.8; margin: 10px 0; }
 .ask-help { text-align: center; margin: 14px 0 4px; }
-.ask-help .btn { display: inline-block; letter-spacing: 0.04em; font-size: 15px; line-height: 1.6; padding-left: 18px; padding-right: 18px; }
+.ask-help .btn { display: inline-block; letter-spacing: 0.04em; font-size: 0.9375rem; line-height: 1.6; padding-left: 18px; padding-right: 18px; }
 .ask-yours { margin: 0 0 12px; padding: 10px 12px; border: 1px solid rgba(217, 183, 108, 0.35); border-radius: 10px; background: rgba(7, 6, 26, 0.35); }
-.ask-k { margin: 0 0 4px; font-size: 13px; color: var(--gold-soft); letter-spacing: 0.06em; }
+.ask-k { margin: 0 0 4px; font-size: 0.8125rem; color: var(--gold-soft); letter-spacing: 0.06em; }
 .ask-text { margin: 0; line-height: 1.7; word-break: break-word; }
-.ask-qh { font-family: var(--serif); font-size: 15px; color: var(--gold); margin: 18px 0 2px; }
-.ask-qt { margin: 0 0 4px; font-size: 14px; color: var(--text-dim); }
+.ask-qh { font-family: var(--serif); font-size: 0.9375rem; color: var(--gold); margin: 18px 0 2px; }
+.ask-qt { margin: 0 0 4px; font-size: 0.875rem; color: var(--text-dim); }
 .ask-rows { margin: 6px 0 0; }
 .ask-row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-bottom: 1px solid rgba(217, 183, 108, 0.18); padding: 6px 0; }
-.ask-row dt { -webkit-flex: 0 0 7.5em; flex: 0 0 7.5em; font-size: 13px; color: var(--gold-soft); }
+.ask-row dt { -webkit-flex: 0 0 7.5em; flex: 0 0 7.5em; font-size: 0.8125rem; color: var(--gold-soft); }
 .ask-row dd { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; margin: 0; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
 .ask-v { line-height: 1.6; word-break: break-word; }
-.ask-fix { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 8px; font-size: 13px; padding: 4px 12px; min-height: 36px; }
+.ask-fix { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: 8px; font-size: 0.875rem; padding: 8px 14px; min-height: 44px; }
 .ask-cards { text-align: center; margin: 16px 0 0; color: var(--gold-soft); }
-.ask-fq { font-size: 17px; text-align: center; margin: 6px 0 14px; line-height: 1.6; }
+.ask-fq { font-size: 1.0625rem; text-align: center; margin: 6px 0 14px; line-height: 1.6; }
 .ask-opts .btn { display: block; width: 100%; max-width: 420px; margin: 8px auto 0; text-align: center; }
 .ask-opts .btn.on { color: var(--night-0); background: linear-gradient(180deg, var(--gold-soft), var(--gold)); }
 /* 結果の段落に添える小さな札(向きやすい時期・道) */
 .r-chips { display: block; margin: 6px 0 0; }
-.r-chip { display: inline-block; font-size: 13px; padding: 2px 10px; margin: 3px 4px 0 0; border: 1px solid rgba(217, 183, 108, 0.55); border-radius: 999px; color: var(--gold-soft); }
+.r-chip { display: inline-block; font-size: 0.8125rem; padding: 2px 10px; margin: 3px 4px 0 0; border: 1px solid rgba(217, 183, 108, 0.55); border-radius: 999px; color: var(--gold-soft); }
 .r-line.up .r-chip, .r-para.up .r-chip { border-color: rgba(217, 183, 108, 0.85); color: var(--gold); }
 .r-hq { font-size: 0.82em; opacity: 0.85; margin-right: 2px; }
 .ask-maybe { font-size: 0.85em; opacity: 0.8; white-space: nowrap; }

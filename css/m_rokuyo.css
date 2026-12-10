@@ -10,28 +10,28 @@
   border: 1px solid var(--panel-edge);
   background: var(--panel);
 }
-.ry-card-date { font-size: 14px; color: var(--text-dim); }
-.ry-card-wd { margin-left: 6px; font-size: 12px; color: var(--gold); }
-.ry-card-name { font-family: var(--serif); font-size: 34px; letter-spacing: 0.12em; line-height: 1.5; color: var(--text); }
-.ry-card-read { font-size: 12px; color: var(--text-dim); letter-spacing: 0.1em; }
-.ry-card-lunar { margin-top: 6px; font-size: 12px; color: var(--text-dim); }
+.ry-card-date { font-size: 0.875rem; color: var(--text-dim); }
+.ry-card-wd { margin-left: 6px; font-size: 0.75rem; color: var(--gold); }
+.ry-card-name { font-family: var(--serif); font-size: 2.125rem; letter-spacing: 0.12em; line-height: 1.5; color: var(--text); }
+.ry-card-read { font-size: 0.75rem; color: var(--text-dim); letter-spacing: 0.1em; }
+.ry-card-lunar { margin-top: 6px; font-size: 0.75rem; color: var(--text-dim); }
 .ry-card.ry-good { border-color: var(--gold-soft); box-shadow: 0 0 18px var(--gold-glow); }
 .ry-card.ry-good .ry-card-name { color: var(--gold-soft); }
 
 /* ── 月ごとの見出し ── */
 .ry-month { margin: 14px 0 6px; }
-.ry-month-h { font-family: var(--serif); font-size: 16px; letter-spacing: 0.1em; color: var(--gold-soft); margin: 0 0 6px; }
+.ry-month-h { font-family: var(--serif); font-size: 1rem; letter-spacing: 0.1em; color: var(--gold-soft); margin: 0 0 6px; }
 
 /* ── 週〜2か月: カレンダー(7列) ── */
 .ry-cal { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
-.ry-wd { width: 14.28%; text-align: center; font-size: 12px; color: var(--gold); padding: 2px 0; }
+.ry-wd { width: 14.28%; text-align: center; font-size: 0.75rem; color: var(--gold); padding: 2px 0; }
 .ry-cell {
-  width: 14.28%; min-height: 54px; padding: 4px 1px 3px; text-align: center;
+  width: 14.28%; min-height: 76px; padding: 4px 1px 3px; text-align: center;
   border: 1px solid var(--panel-edge);
 }
 .ry-cell.ry-blank { border-color: transparent; }
-.ry-d { display: block; font-size: 15px; line-height: 1.3; color: var(--text); }
-.ry-n { display: block; font-size: 11px; line-height: 1.4; color: var(--text-dim); letter-spacing: 0; }
+.ry-d { display: block; font-size: 0.9375rem; line-height: 1.3; color: var(--text); }
+.ry-n { display: block; font-size: 0.6875rem; line-height: 1.4; color: var(--text-dim); letter-spacing: 0; }
 .ry-cell.ry-good { background: var(--panel); border-color: var(--gold-soft); box-shadow: 0 0 8px var(--gold-glow); }
 .ry-cell.ry-good .ry-n { color: var(--gold-soft); }
 .ry-cell.ry-r2 .ry-n, .ry-cell.ry-r3 .ry-n { color: var(--text); }
@@ -44,13 +44,36 @@
   padding: 5px 2px; border-bottom: 1px dotted var(--panel-edge);
 }
 .ry-row:last-child { border-bottom: 0; }
-.ry-row-name { width: 3.6em; -webkit-flex-shrink: 0; flex-shrink: 0; font-family: var(--serif); font-size: 15px; color: var(--text); }
-.ry-row-days { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; font-size: 15px; }
+.ry-row-name { width: 3.6em; -webkit-flex-shrink: 0; flex-shrink: 0; font-family: var(--serif); font-size: 0.9375rem; color: var(--text); }
+.ry-row-days { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; font-size: 0.9375rem; }
 .ry-dn { display: inline-block; min-width: 1.6em; margin: 0 4px 0 0; text-align: center; color: var(--text); }
-.ry-none { color: var(--text-dim); font-size: 13px; }
-.ry-row-n { margin-left: 8px; font-size: 12px; color: var(--text-dim); text-align: right; }
+.ry-none { color: var(--text-dim); font-size: 0.8125rem; }
+.ry-row-n { margin-left: 8px; font-size: 0.75rem; color: var(--text-dim); text-align: right; }
 .ry-row.ry-good .ry-row-name, .ry-row.ry-good .ry-dn { color: var(--gold-soft); }
 .ry-row.ry-r1 .ry-row-name, .ry-row.ry-r5 .ry-row-name { color: var(--text-dim); }
 
 /* ── ひとこと ── */
-.ry-note { margin: 10px 0 0; font-size: 13px; color: var(--text-dim); }
+.ry-note { margin: 10px 0 0; font-size: 0.8125rem; color: var(--text-dim); }
+
+/* ── 暦の言い伝え(十二直・一粒万倍日・天赦日・不成就日・巳の日) ── */
+.ry-card-ju { margin-top: 6px; font-size: 0.8125rem; color: var(--text-dim); }
+.ry-ju-l { margin-right: 6px; font-size: 0.6875rem; }
+.ry-ju-n { font-family: var(--serif); font-size: 1.125rem; color: var(--text); }
+.ry-card-tags { margin-top: 8px; }
+.ry-tag { display: inline-block; margin: 2px 3px; padding: 1px 8px; font-size: 0.75rem; border-radius: 10px; border: 1px solid var(--panel-edge); color: var(--text-dim); }
+.ry-tag-tensha, .ry-tag-ichi { border-color: var(--gold-soft); color: var(--gold-soft); }
+.ry-tag-mi, .ry-tag-tsuchi { color: var(--text); }
+.ry-j { display: block; font-size: 0.6875rem; line-height: 1.3; color: var(--text-dim); }
+.ry-ms { display: block; min-height: 13px; font-size: 0.625rem; line-height: 1.3; }
+.ry-mk { margin: 0 1px; color: var(--text-dim); }
+.ry-mk-tensha, .ry-mk-ichi { color: var(--gold-soft); }
+.ry-mk-mi, .ry-mk-tsuchi { color: var(--text); }
+.ry-klist { margin-top: 8px; }
+.ry-krow {
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline;
+  padding: 5px 2px; border-bottom: 1px dotted var(--panel-edge);
+}
+.ry-krow:last-child { border-bottom: 0; }
+.ry-kname { width: 6.4em; font-size: 0.8125rem; }
+.ry-k-tensha .ry-kname, .ry-k-ichi .ry-kname { color: var(--gold-soft); }
+.ry-tc { margin-left: 1px; font-size: 0.625rem; color: var(--gold-soft); }

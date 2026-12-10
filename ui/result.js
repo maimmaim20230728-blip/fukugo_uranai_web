@@ -169,20 +169,174 @@
     catch (e) { if (window.console) console.error(e); return ''; }
   }
 
+  /* ── 結果の下の「ふりかえり」と「ひとことメモ」(0.5.8)。組み合わせ占いの結果にも、同じ形で足す ── */
+  var obs = null, memoFlush = null;
+  function stopObs() { if (obs) { obs.disconnect(); obs = null; } }
+  var RV_KEYS = { hit: 'ui.rvHit', half: 'ui.rvHalf', miss: 'ui.rvMiss', unknown: 'ui.rvUnknown' };
+  function reviewPanel(cur) {
+    if (!H.reviewDue(cur)) return '';
+    var rv = H.reviewOf(cur), chips = '';
+    H.REVIEWS.forEach(function (v) {
+      var on = !!(rv && rv.v === v);
+      chips += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-v="' + v + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t(RV_KEYS[v])) + '</button>';
+    });
+    return panel('rvBox', t('ui.rvHeading'), '<p>' + esc(t('ui.rvLead')) + '</p><div class="chips" id="rvChips" role="group" aria-label="' + esc(t('ui.rvHeading')) + '">' + chips + '</div>' +
+      '<div class="field"><label for="rvNote">' + esc(t('ui.rvNote')) + '</label><input class="in" id="rvNote" type="text" maxlength="' + H.NOTE_MAX + '" value="' + esc(rv ? rv.note : '') + '" autocomplete="off"></div>' +
+      '<button class="btn" id="rvSave" type="button">' + esc(t('ui.rvSave')) + '</button><p class="note center" id="rvState" role="status"></p>');
+  }
+  function memoPanel(cur) {
+    return panel('memoBox', t('ui.memoHeading'), '<p class="note">' + esc(t('ui.memoLead')) + '</p>' +
+      '<textarea class="in memo-in" id="memoIn" rows="4" maxlength="' + H.MEMO_MAX + '" aria-label="' + esc(t('ui.memoHeading')) + '">' + esc(H.memoOf(cur)) + '</textarea>' +
+      '<p class="memo-count" id="memoCount">' + esc(t('ui.memoCount', { n: H.memoOf(cur).length, max: H.MEMO_MAX })) + '</p>' +
+      '<button class="btn sub" id="memoSave" type="button">' + esc(t('ui.memoSave')) + '</button>');
+  }
+  function mountExtras(main, item) {
+    if ($('rvExtras')) return;
+    if (item.temp) return;   // 保存しない結果には、メモ・振り返りの欄を出さない
+    var cur = H.get(item.id);
+    if (!cur) return;
+    var box = document.createElement('div');
+    box.id = 'rvExtras';
+    box.innerHTML = reviewPanel(cur) + memoPanel(cur);
+    var anchor = main.querySelector('.r-actions') || main.querySelector('.r-back');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor); else main.appendChild(box);
+    A.frameAll(box);
+    function saveFail() { A.toast(t('ui.noticeSaveFail')); }
+    var memo = $('memoIn');
+    var dirty = false;   // 書きかけ(まだ残していない入力)があるか
+    function saveMemo(quiet) {
+      try { H.setMemo(item.id, memo.value); } catch (e) { saveFail(); return; }
+      dirty = false;
+      if (!quiet) A.toast(t('ui.saved'));
+    }
+    /* 長さを切り替えて描きなおす前と、ほかの画面へ切り替える前(ui/app.js の route の頭)に、書きかけを残す */
+    memoFlush = function () { if (dirty && $('memoIn') === memo) saveMemo(true); };
+    on(memo, 'input', function () { dirty = true; $('memoCount').textContent = t('ui.memoCount', { n: memo.value.length, max: H.MEMO_MAX }); });
+    on(memo, 'change', function () { saveMemo(true); });
+    on($('memoSave'), 'click', function () { saveMemo(false); });
+    var chips = $('rvChips');
+    if (chips) {
+      on(chips, 'click', function (e) {
+        var c = e.target; if (!c || !c.classList || !c.classList.contains('chip')) return;
+        A.all(chips, '.chip').forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+        c.classList.add('on'); c.setAttribute('aria-pressed', 'true');
+      });
+      on($('rvSave'), 'click', function () {
+        var c = chips.querySelector('.chip.on');
+        if (!c) { $('rvState').textContent = t('ui.rvPick'); return; }
+        try { H.setReview(item.id, c.getAttribute('data-v'), $('rvNote').value); } catch (e) { saveFail(); return; }
+        $('rvState').textContent = t('ui.rvSaved');
+        A.toast(t('ui.saved'));
+      });
+    }
+  }
+  function watchCombo(main, item) {
+    stopObs();
+    if (!window.MutationObserver) return;
+    obs = new MutationObserver(function () {
+      var h = location.hash || '';
+      if (h.indexOf('#/r/' + item.id) !== 0) { stopObs(); return; }
+      if (!$('rvExtras') && (main.querySelector('.r-actions') || main.querySelector('.r-back'))) mountExtras(main, item);
+    });
+    obs.observe(main, { childList: true });
+  }
+  /* 「振り返る」の印から開いたとき(#/r/<id>/rv)は、ふりかえりの欄まで下げる。描きおわって先頭に戻されたあとに動かす */
+  function scrollToReview(args, alive) {
+    if (args[1] !== 'rv') return;
+    setTimeout(function () { var el = $('rvBox'); if (el && alive() && el.scrollIntoView) el.scrollIntoView(); }, 80);
+  }
+
+  /* ── 前に同じ問いをした日(タロット・易。0.5.8) ── */
+  function hexName(n) { return typeof n === 'number' && I.exists('iching.lab.h' + n) ? t('iching.lab.h' + n) : ''; }
+  function drawNames(x) {
+    var d = (x.result && x.result.data) || {}, out = [], i;
+    if (x.kind === 'iching') {
+      var a = hexName(d.ben), b = hexName(d.zhi);
+      if (a && b && d.zhi !== d.ben) return t('ui.sqChange', { a: a, b: b });
+      return a;
+    }
+    var cs = d.cards || [];
+    for (i = 0; i < cs.length && i < 6; i++) {
+      var k = 'tarot.lab.' + cs[i].id;
+      if (I.exists(k)) out.push(t(k) + (cs[i].rev ? '(' + t('ui.reversed') + ')' : ''));
+    }
+    return out.join('・') + (cs.length > 6 ? '…' : '');
+  }
+  function sameParts(list) {
+    var out = [];
+    list.slice(0, 5).forEach(function (x) { if (out.indexOf(x.kind) < 0) out.push(x.kind); });
+    return out;
+  }
+  function sameBox(list, tz) {
+    if (!list.length) return '';
+    var li = '';
+    list.slice(0, 5).forEach(function (x) {
+      li += '<li><a href="#/r/' + esc(x.id) + '"><span class="sq-date">' + esc(A.fmtDate(x.at, tz)) + '</span><span class="sq-what">' + esc(drawNames(x)) + '</span></a></li>';
+    });
+    return panel('sameQ', t('ui.sameQHeading'), '<p class="note">' + esc(t('ui.sameQLead')) + '</p><ul class="sq-list">' + li + '</ul>' +
+      (list.length > 5 ? '<p class="note">' + esc(t('ui.sameQMore', { n: list.length - 5 })) + '</p>' : ''));
+  }
+
+  A.flushMemo = function () { if (memoFlush) memoFlush(); };
+
+  /* 「いまの時間帯」(六曜のまとまり 'hour')は、占った時刻の now で決まる。あとで開くと事実とずれるので、占った時刻から2時間を過ぎたら出さない。
+     出さないときは、そのまとまりを除いた写しを返す(保存してある結果は変えない) */
+  var HOUR_KEEP = 2 * 3600000;
+  function withoutOldHour(res) {
+    if (!res || res.method !== 'rokuyo' || !res.blocks || typeof res.at !== 'number' || Date.now() - res.at <= HOUR_KEEP) return res;
+    var keep = res.blocks.filter(function (b) { return !(b && b.id === 'hour'); });
+    if (keep.length === res.blocks.length) return res;
+    var o = {}, k;
+    for (k in res) if (Object.prototype.hasOwnProperty.call(res, k)) o[k] = res[k];
+    o.blocks = keep;
+    return o;
+  }
+
+  /* 前に同じ問いをした日に出さないもの: 今の結果と同じ期間(期間の鍵が同じ)・同じ占い方、または同じ最初の引き(keptAt)の結果。最初の引きを使い回すので、今と同じ札になる */
+  function periodKeyOf(x) {
+    var r = x.result || {};
+    try {
+      if (r.period) return window.FukugoPeriod.keyOf(r.period);
+      var P = window.FukugoPeriod;
+      return P.keyOf(P.resolve('today', { now: typeof r.at === 'number' ? r.at : x.at, tz: P.defaultTz() }));
+    } catch (e) { return null; }
+  }
+  function sameDraw(x, item) {
+    var a = x.result || {}, b = item.result || {};
+    if (x.kind !== item.kind) return false;   // 占いがちがえば引く札もちがう
+    function who(r) { return r.input && r.input.profile && r.input.profile.id ? r.input.profile.id : '-'; }
+    if (who(a) !== who(b)) return false;
+    if (typeof b.keptAt === 'number' && (a.keptAt === b.keptAt || a.at === b.keptAt)) return true;
+    if ((a.mode || null) !== (b.mode || null)) return false;
+    var ka = periodKeyOf(x), kb = periodKeyOf(item);
+    return !!(ka && kb && ka === kb);
+  }
+
   A.views.r = function (main, args, alive) {
-    var item = H.get(args[0]);
+    stopObs(); memoFlush = null;
+    var item = A.getItem(args[0]);
     if (!item) { main.innerHTML = panel('', t('ui.notFoundHeading'), '<p>' + esc(t('ui.notFoundBody')) + '</p>'); return; }
-    if (item.kind === 'combo' && A.comboResult) return A.comboResult(main, item, alive);
+    if (item.kind === 'combo' && A.comboResult) {
+      watchCombo(main, item);
+      return Promise.resolve(A.comboResult(main, item, alive)).then(function () {
+        if (!alive()) return;
+        mountExtras(main, item);
+        scrollToReview(args, alive);
+      });
+    }
     var id = item.kind, res = item.result, eng = A.engine(id);
     var fresh = !!(res && res.at && (Date.now() - res.at) < 8000 && !revealed[item.id]);
     revealed[item.id] = true;
     var parts = eng && eng.partsFor ? eng.partsFor(res && res.mode) : [id];
+    var same = item.temp ? [] : H.earlierSame(item, H.list()).filter(function (x) { return !sameDraw(x, item); });   // 保存しない結果には「前に同じ問いをした日」を出さない。同じ期間の結果は同じ札なので出さない
+    sameParts(same).forEach(function (k) { if (parts.indexOf(k) < 0) parts = parts.concat([k]); });
     return I.need(parts).then(function () {
       if (!alive()) return;
       function render() {
+        if (memoFlush) memoFlush();
         var length = Store.settings().length;
         if (Reading.LENGTHS.indexOf(length) < 0) length = 'brief';
-        var view = Reading.compose(res, length);
+        var view = Reading.compose(withoutOldHour(res), length);
         var p = res.period, inp = res.input || {};
         var who = [];
         if (inp.profile) who.push(inp.profile.label || '');
@@ -240,8 +394,10 @@
         var again = '<div class="r-actions"><a class="btn sub" href="#/m/' + esc(id) + '/' + esc(res.mode) + '">' + esc(t(eng && eng.draws ? 'ui.drawAgain' : 'ui.runAgain')) + '</a>' +
           '<a class="link-btn" href="#/history">' + esc(t('ui.toHistory')) + '</a></div>';
         if (eng && eng.draws) again += againNote(id, res);
-        main.innerHTML = head + lens + panel('result', '', keptNote(id, res) + scoreHtml + body) + again + A.backBottom();
+        main.innerHTML = head + lens + (item.temp ? '<p class="note center temp-note">' + esc(t('ui.tempNote')) + '</p>' : '') + sameBox(same, p ? p.tz : undefined) + panel('result', '', keptNote(id, res) + scoreHtml + body) + again + A.backBottom();
         A.frameAll(main);
+        mountExtras(main, item);
+        mountNav(main, length);
         A.all(main, '.len').forEach(function (b) {
           on(b, 'click', function () { Store.setSetting('length', b.getAttribute('data-len')); render(); });
         });
@@ -252,6 +408,7 @@
         fresh = false;
       }
       render();
+      scrollToReview(args, alive);
     });
   };
 
@@ -267,5 +424,78 @@
     if (method === 'tarot') return '<p class="note center">' + esc(t(res && res.period ? 'ui.againTarot' : 'ui.againTarotDay')) + '</p>';
     return '';
   }
-  A.R = { hMark: hMark, thMark: thMark, pMark: pMark, keptNote: keptNote, againNote: againNote, chipsHtml: chipsHtml, unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
+  /* ── 長く読むとき(じっくり)の道しるべ(案4・0.5.6) ──
+     ・結果の先頭に、まとまりの見出しの一覧を折りたたんで置く。押すとそのまとまりへ移る。
+     ・下へ読み進んだら、画面の隅に小さな「上へ」を出す(固定・押す所は44px以上)。
+     単体の占いと組み合わせ占い(ui/combo.js)の両方が、描いたあとに A.R.mountNav(main, length) を呼ぶ。 */
+  var UP_AT = 400, upWatching = false;
+  function scrollToEl(el) {
+    try { el.scrollIntoView(A.reduced() ? true : { behavior: 'smooth', block: 'start' }); } catch (e) { el.scrollIntoView(true); }
+  }
+  function scrollToTop() {
+    try { if (A.reduced()) window.scrollTo(0, 0); else window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+  }
+  function headingText(h) {
+    var c = h.cloneNode(true), junk = c.querySelectorAll('.r-mk, svg, small, .c-mh-v'), i;
+    for (i = 0; i < junk.length; i++) if (junk[i].parentNode) junk[i].parentNode.removeChild(junk[i]);
+    return String(c.textContent || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  }
+  /* 一覧に入れる見出し: 結果の枠の中の h3。組み合わせ占いの「占いごとの読み」の中のまとまり(.c-member の中)は、占いの見出し(.c-mh)だけ入れる */
+  function navHeadings(box) {
+    var hs = box.querySelectorAll('h3'), out = [], i, p, inner;
+    for (i = 0; i < hs.length; i++) {
+      inner = false;
+      for (p = hs[i].parentNode; p && p !== box; p = p.parentNode) if (p.className && / c-member /.test(' ' + p.className + ' ')) inner = true;
+      if (inner && !/(^|\s)c-mh(\s|$)/.test(hs[i].className || '')) continue;
+      if (headingText(hs[i])) out.push(hs[i]);
+    }
+    return out;
+  }
+  function upWatch() {
+    if (upWatching) return;
+    upWatching = true;
+    function sync() {
+      var b = $('rUp');
+      if (!b) return;
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      b.className = 'r-up' + (y > UP_AT ? ' show' : '');
+    }
+    window.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
+  }
+  function mountNav(main, length) {
+    var old = $('rUp');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (length !== 'full' || !main) return;
+    /* 上へ */
+    var up = document.createElement('button');
+    up.type = 'button'; up.id = 'rUp'; up.className = 'r-up';
+    up.setAttribute('aria-label', t('ui.toUpLabel'));
+    up.textContent = t('ui.toUp');
+    on(up, 'click', function () { scrollToTop(); });
+    main.appendChild(up);
+    upWatch();
+    /* 見出しの一覧 */
+    var box = $('result');
+    if (!box) return;
+    var hs = navHeadings(box), i, list = '';
+    if (hs.length < 3) return;
+    for (i = 0; i < hs.length; i++) list += '<li><button type="button" class="r-toc-btn" data-i="' + i + '">' + esc(headingText(hs[i])) + '</button></li>';
+    var d = document.createElement('details');
+    d.className = 'r-toc';
+    d.innerHTML = '<summary>' + esc(t('ui.tocHeading')) + '</summary><ol class="r-toc-list" aria-label="' + esc(t('ui.tocLabel')) + '">' + list + '</ol>';
+    box.insertBefore(d, box.firstChild);
+    on(d, 'click', function (e) {
+      var b = e.target;
+      if (!b || !b.className || !/(^|\s)r-toc-btn(\s|$)/.test(b.className)) return;
+      var h = hs[+b.getAttribute('data-i')];
+      if (!h) return;
+      d.removeAttribute('open');   // 閉じてから移る(閉じると上の高さが変わるので、移る先の位置もそのあとに決まる)
+      scrollToEl(h);
+      h.setAttribute('tabindex', '-1');
+      setTimeout(function () { try { h.focus(); } catch (x) { /* なし */ } }, A.reduced() ? 0 : 450);
+    });
+  }
+
+  A.R = { withoutOldHour: withoutOldHour, mountNav: mountNav, hMark: hMark, thMark: thMark, pMark: pMark, keptNote: keptNote, againNote: againNote, chipsHtml: chipsHtml, unitOf: unitOf, sliceLabel: sliceLabel, txt: txt, srcMark: srcMark, line: line, lineWhen: lineWhen, scoreCard: scoreCard, bars: bars, series: series, drawCtx: drawCtx, visHtml: visHtml };
 })();

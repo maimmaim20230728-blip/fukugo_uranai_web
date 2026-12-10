@@ -11,11 +11,19 @@
   var PREFIX = 'fukugo.';
   var store = null;
   var mem = {};   // 保存できない端末(プライベートモードなど)では、開いている間だけ覚える
+  var listeners = [];
+
+  /* 保存できなかったときの知らせ(画面が短い文を出す。0.5.7)。kind は 'saveFail'(書き込めなかった)か 'private'(この端末では保存できず、開いている間だけ覚える) */
+  function onNotice(fn) { if (typeof fn === 'function') listeners.push(fn); }
+  function notify(kind) {
+    for (var i = 0; i < listeners.length; i++) { try { listeners[i](kind); } catch (e) { /* 知らせの失敗で保存の流れを止めない */ } }
+  }
 
   function setStore(s) { store = s; }
   function st() {
     if (store) return store;
     try { if (typeof localStorage !== 'undefined') { localStorage.getItem('fukugo.x'); store = localStorage; return store; } } catch (e) { /* 使えない */ }
+    notify('private');
     store = {
       getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
       setItem: function (k, v) { mem[k] = String(v); },
@@ -29,7 +37,7 @@
     try { var s = st().getItem(PREFIX + key); return s ? JSON.parse(s) : empty; } catch (e) { return empty; }
   }
   function set(key, v) {
-    try { st().setItem(PREFIX + key, JSON.stringify(v)); return true; } catch (e) { return false; }
+    try { st().setItem(PREFIX + key, JSON.stringify(v)); return true; } catch (e) { notify('saveFail'); return false; }
   }
   function remove(key) { try { st().removeItem(PREFIX + key); } catch (e) { /* なし */ } }
 
@@ -55,6 +63,7 @@
     kyuji: false,               // 姓名判断を旧字体で数える
     musicVol: 30,               // 音楽の音量(0〜100。0 は鳴らさない)
     sfxVol: 30,                 // 効果音の音量(0〜100。0 は鳴らさない)
+    textSize: 'normal',         // 文字の大きさ: normal(ふつう)/ large(大きい)/ xlarge(とても大きい)
     guideSeen: false
   };
   function settings() {
@@ -64,5 +73,5 @@
   }
   function setSetting(k, v) { var s = get('settings.v1', {}); s[k] = v; set('settings.v1', s); return settings(); }
 
-  return { get: get, set: set, remove: remove, clearAll: clearAll, setStore: setStore, settings: settings, setSetting: setSetting, DEFAULTS: DEFAULTS, PREFIX: PREFIX };
+  return { get: get, set: set, remove: remove, clearAll: clearAll, setStore: setStore, onNotice: onNotice, settings: settings, setSetting: setSetting, DEFAULTS: DEFAULTS, PREFIX: PREFIX };
 });

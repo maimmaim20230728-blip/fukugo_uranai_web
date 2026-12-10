@@ -4,7 +4,7 @@
 
 .ic-fig { margin: 6px 0 14px; text-align: center; }
 .ic-q {
-  margin: 0 0 12px; padding: 6px 12px; font-size: 14px; line-height: 1.8; color: var(--text-dim);
+  margin: 0 0 12px; padding: 6px 12px; font-size: 0.875rem; line-height: 1.8; color: var(--text-dim);
   border-left: 2px solid rgba(217, 183, 108, 0.5); background: rgba(34, 24, 82, 0.4); text-align: left;
 }
 
@@ -21,20 +21,20 @@
 .ic-old { color: var(--gold-soft); }
 .ic-arrow { display: block; width: 26px; height: 26px; margin: 40px 2px 0; color: var(--gold); opacity: 0.85; -webkit-flex-shrink: 0; flex-shrink: 0; }
 .ic-hex figcaption { display: block; }
-.ic-role { display: block; font-size: 12px; letter-spacing: 0.2em; color: var(--text-dim); }
-.ic-name { display: block; font-family: var(--serif); font-size: 17px; line-height: 1.5; color: var(--gold-soft); letter-spacing: 0.06em; }
-.ic-num { display: block; font-size: 12px; color: var(--text-dim); }
-.ic-tris { display: block; margin-top: 2px; font-size: 12px; line-height: 1.7; color: var(--text); }
+.ic-role { display: block; font-size: 0.75rem; letter-spacing: 0.2em; color: var(--text-dim); }
+.ic-name { display: block; font-family: var(--serif); font-size: 1.0625rem; line-height: 1.5; color: var(--gold-soft); letter-spacing: 0.06em; }
+.ic-num { display: block; font-size: 0.75rem; color: var(--text-dim); }
+.ic-tris { display: block; margin-top: 2px; font-size: 0.75rem; line-height: 1.7; color: var(--text); }
 .ic-tr { display: inline-block; margin: 0 5px; }
 .ic-trk { margin-right: 3px; color: var(--gold); }
 
-.ic-chg { margin: 10px 0 0; font-size: 14px; color: var(--text); }
+.ic-chg { margin: 10px 0 0; font-size: 0.875rem; color: var(--text); }
 .ic-chk { margin-right: 8px; color: var(--gold); }
-.ic-how { margin: 6px 0 0; font-size: 12px; color: var(--text-dim); }
-.ic-note { margin: 6px 0 0; font-size: 12px; line-height: 1.8; color: var(--text-dim); }
+.ic-how { margin: 6px 0 0; font-size: 0.75rem; color: var(--text-dim); }
+.ic-note { margin: 6px 0 0; font-size: 0.75rem; line-height: 1.8; color: var(--text-dim); }
 
 /* 立て方の記録 */
-.ic-log { margin: 10px auto 0; max-width: 360px; text-align: left; font-size: 13px; color: var(--text-dim); }
+.ic-log { margin: 10px auto 0; max-width: 360px; text-align: left; font-size: 0.8125rem; color: var(--text-dim); }
 .ic-log summary { cursor: pointer; text-align: center; color: var(--gold); }
 .ic-lg { margin: 6px 0 0; padding: 0; list-style: none; }
 .ic-lg li {
@@ -49,15 +49,15 @@
 .ic-origin { margin: 4px 0 12px; }
 .ic-ot { margin: 0 0 10px; padding: 8px 12px; border-left: 2px solid rgba(217, 183, 108, 0.35); background: rgba(34, 24, 82, 0.4); }
 .ic-ot.ic-main { border-left-color: var(--gold); background: rgba(34, 24, 82, 0.6); }
-.ic-oh { margin: 0 0 2px; font-size: 13px; line-height: 1.8; color: var(--text-dim); }
+.ic-oh { margin: 0 0 2px; font-size: 0.8125rem; line-height: 1.8; color: var(--text-dim); }
 .ic-side { margin-right: 8px; color: var(--gold); }
 .ic-oname { margin-right: 8px; color: var(--text); }
 .ic-opos { margin-right: 8px; color: var(--text); }
 .ic-tag {
-  display: inline-block; padding: 0 10px; font-size: 11px; line-height: 20px; color: var(--gold);
+  display: inline-block; padding: 0 10px; font-size: 0.6875rem; line-height: 20px; color: var(--gold);
   border: 1px solid rgba(217, 183, 108, 0.5); border-radius: 999px;
 }
-.ic-otext { margin: 0; font-family: var(--serif); font-size: 19px; line-height: 1.8; letter-spacing: 0.08em; color: var(--gold-soft); }
+.ic-otext { margin: 0; font-family: var(--serif); font-size: 1.1875rem; line-height: 1.8; letter-spacing: 0.08em; color: var(--gold-soft); }
 
 /* 線は下の爻から順に現れる */
 .ic-l { opacity: 1; -webkit-animation: icLine 0.6s ease both; animation: icLine 0.6s ease both; }

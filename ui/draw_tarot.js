@@ -203,7 +203,26 @@
     for (k = 0; k < result.blocks.length; k++) if (result.blocks[k].id === id) return k;
     return -1;
   }
-  function jump(el, result, i) {
+  /* 札から読みへ移ったら、その読みの見出しの下に「札の図へもどる」を出す(0.5.6)。押すと札の図へ戻り、ボタンは消える。別の札から移ったら、前のボタンは消す */
+  function removeBacks(panel) {
+    var old = panel.querySelectorAll('.tr-backfig'), k;
+    for (k = 0; k < old.length; k++) if (old[k].parentNode) old[k].parentNode.removeChild(old[k]);
+  }
+  function addBack(panel, target, fig, ctx) {
+    removeBacks(panel);
+    if (!target.insertBefore || !target.ownerDocument || !target.ownerDocument.createElement) return;
+    var wrap = target.ownerDocument.createElement('p'), b = target.ownerDocument.createElement('button'), h = target.querySelector('h3');
+    wrap.className = 'tr-backfig';
+    b.type = 'button'; b.className = 'btn sub tr-backfig-btn';
+    b.textContent = ctx && ctx.t ? ctx.t('ui.tarotBackFig') : 'ui.tarotBackFig';
+    b.addEventListener('click', function () {
+      removeBacks(panel);
+      try { fig.scrollIntoView(reduced() ? true : { behavior: 'smooth', block: 'start' }); } catch (e) { fig.scrollIntoView(true); }
+    });
+    wrap.appendChild(b);
+    if (h && h.nextSibling) target.insertBefore(wrap, h.nextSibling); else if (h) target.appendChild(wrap); else target.insertBefore(wrap, target.firstChild);
+  }
+  function jump(el, result, i, ctx) {
     var idx = blockIndex(result, i), p = el, list;
     while (p && !(p.classList && p.classList.contains('panel'))) p = p.parentNode;
     if (!p || idx < 0) return;
@@ -211,6 +230,7 @@
     if (list.length !== result.blocks.length) return;          // じっくり読むとき(全部のまとまりが並ぶとき)だけ
     var target = list[idx];
     if (!target || !target.scrollIntoView) return;
+    addBack(p, target, el, ctx);
     try { target.scrollIntoView(reduced() ? true : { behavior: 'smooth', block: 'start' }); } catch (e) { target.scrollIntoView(true); }
     return true;
   }
@@ -227,7 +247,7 @@
         if (!b) return;
         b.addEventListener('click', function () {
           if (!/(^|\s)open(\s|$)/.test(c.className)) { c.className += ' open'; snd('flip'); return; }
-          if (jump(el, result, +c.getAttribute('data-i'))) snd('page');
+          if (jump(el, result, +c.getAttribute('data-i'), ctx)) snd('page');
         });
       })(cards[i]);
     }

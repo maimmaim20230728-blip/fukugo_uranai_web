@@ -6,12 +6,12 @@
 .combo-link .cl-name, .combo-link .cl-about { display: block; }
 .combo-link .cl-about { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; }
 /* 組み合わせのボタンも同じ大きさにそろえる(0.5.3)。同じ行は背が伸びてそろい、説明はどれも3行ぶんの高さを持つ */
-.combo-link .cl-name { font-family: var(--serif); font-size: 15px; color: var(--text); padding: 10px 10px 0; border: 1px solid rgba(217, 183, 108, 0.35); border-bottom: 0; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, 0.03); }
-.combo-link .cl-about { font-size: 11px; line-height: 1.45; color: var(--text-dim); padding: 3px 10px 10px; border: 1px solid rgba(217, 183, 108, 0.35); border-top: 0; border-radius: 0 0 10px 10px; background: rgba(255, 255, 255, 0.03); min-height: 4.35em; }
+.combo-link .cl-name { font-family: var(--serif); font-size: 0.9375rem; color: var(--text); padding: 10px 10px 0; border: 1px solid rgba(217, 183, 108, 0.35); border-bottom: 0; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, 0.03); }
+.combo-link .cl-about { font-size: 0.6875rem; line-height: 1.45; color: var(--text-dim); padding: 3px 10px 10px; border: 1px solid rgba(217, 183, 108, 0.35); border-top: 0; border-radius: 0 0 10px 10px; background: rgba(255, 255, 255, 0.03); min-height: 4.35em; }
 .combo-link.combo-main { width: 100%; position: relative; }
 .combo-link.combo-main > svg { position: absolute; left: 14px; top: 12px; width: 40px; height: 40px; color: var(--gold); }
 .combo-link.combo-main .cl-name, .combo-link.combo-main .cl-about { padding-left: 64px; }
-.combo-link.combo-main .cl-name { font-size: 17px; color: var(--gold-soft); padding-top: 12px; }
+.combo-link.combo-main .cl-name { font-size: 1.0625rem; color: var(--gold-soft); padding-top: 12px; }
 .combo-link.combo-main .cl-about { min-height: 0; padding-bottom: 14px; }
 .combo-link:active .cl-name, .combo-link:focus .cl-name, .combo-link:active .cl-about, .combo-link:focus .cl-about { border-color: rgba(242, 217, 155, 0.75); }
 .combo-link:focus { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
@@ -21,31 +21,35 @@
 .chip.pick { width: 31.5%; margin: 3px 0.9%; padding: 8px 2px 6px; text-align: center; box-sizing: border-box; }
 .chip.pick > svg { display: block; width: 30px; height: 30px; margin: 0 auto 2px; color: var(--gold); }
 .chip.pick.on > svg { color: var(--night-0); }
-.pick-name { display: block; font-size: 12px; line-height: 1.3; }
+.pick-name { display: block; font-size: 0.75rem; line-height: 1.3; }
 .pick-row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 8px; }
 .pick-row .link-btn { margin-right: 14px; }
-.pick-count { font-size: 13px; color: var(--gold-soft); }
+.pick-count { font-size: 0.8125rem; color: var(--gold-soft); }
 .c-members { display: block; text-align: center; margin: 4px 0 10px; }
 .c-mem > svg { display: inline-block; width: 30px; height: 30px; margin: 0 4px; color: var(--gold); }
 
 /* 結果 */
-.c-by { display: block; margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--text-dim); }
-.c-by-k { display: inline-block; margin-right: 0.5em; padding: 0 6px; border: 1px solid rgba(217, 183, 108, 0.4); border-radius: 999px; font-size: 11px; color: var(--gold-soft); }
+.c-by { display: block; margin-top: 4px; font-size: 0.75rem; line-height: 1.5; color: var(--text-dim); }
+.c-by-k { display: inline-block; margin-right: 0.5em; padding: 0 6px; border: 1px solid rgba(217, 183, 108, 0.4); border-radius: 999px; font-size: 0.6875rem; color: var(--gold-soft); }
 .c-by-care { margin-left: 0.8em; }
-.c-tag { margin: 2px 0 8px; font-size: 13px; color: var(--gold-soft); }
+/* 重なった占いごとの「ひとこと」(0.5.6)。印(占いの名前)の横に1行ずつ */
+.c-says { display: block; margin-top: 6px; }
+.c-say { display: block; margin-top: 3px; font-size: 0.8125rem; line-height: 1.6; color: var(--text-dim); }
+.c-say-n { display: inline-block; margin-right: 0.5em; padding: 0 6px; border: 1px solid rgba(217, 183, 108, 0.4); border-radius: 999px; font-size: 0.6875rem; line-height: 1.5; color: var(--gold-soft); }
+.c-tag { margin: 2px 0 8px; font-size: 0.8125rem; color: var(--gold-soft); }
 .c-off { margin: 8px 0 0; }
 .c-scores { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; margin: 6px 0 4px; }
-.c-scores-h { display: block; width: 100%; text-align: center; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
-.c-sc { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 2px 6px; font-size: 13px; }
+.c-scores-h { display: block; width: 100%; text-align: center; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 4px; }
+.c-sc { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 2px 6px; font-size: 0.8125rem; }
 .c-sc > svg { width: 20px; height: 20px; margin-right: 3px; color: var(--gold); }
 .c-sc-n { color: var(--text-dim); }
 .c-sc-v { margin-left: 4px; color: var(--gold-soft); }
-.c-sec { margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid rgba(217, 183, 108, 0.3); text-align: center; font-family: var(--serif); font-size: 16px; color: var(--gold-soft); }
+.c-sec { margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid rgba(217, 183, 108, 0.3); text-align: center; font-family: var(--serif); font-size: 1rem; color: var(--gold-soft); }
 .c-member { margin: 12px 0 6px; }
-.c-mh { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 14px 0 6px; font-size: 16px; }
+.c-mh { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 14px 0 6px; font-size: 1rem; }
 .c-mh > svg { width: 30px; height: 30px; margin-right: 8px; color: var(--gold); -webkit-flex-shrink: 0; flex-shrink: 0; }
-.c-mh small { display: block; font-size: 12px; color: var(--text-dim); }
-.c-mh-v { margin-left: auto; font-size: 18px; color: var(--gold-soft); }
+.c-mh small { display: block; font-size: 0.75rem; color: var(--text-dim); }
+.c-mh-v { margin-left: auto; font-size: 1.125rem; color: var(--gold-soft); }
 /* 総合の運勢(0.5.0) */
 .c-sum { margin-top: 14px; padding: 12px 14px; border: 1px solid rgba(217, 183, 108, 0.35); border-radius: 12px; }
 .c-sum-p { line-height: 1.95; }

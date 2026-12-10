@@ -58,7 +58,7 @@
       var picks = preset === 'custom' ? (last.picks || []).filter(function (x) { return C.METHODS.indexOf(x) >= 0; }) : [];
       var head = '<div class="m-head">' + O.emblem('combo') + '<div><h1 class="m-title">' + esc(presetName(preset)) + '</h1><p class="m-about">' + esc(t('ui.cAbout_' + preset)) + '</p></div></div>';
       main.innerHTML = head + panel('form', t('combo.lab.title'), (preset === 'custom' ? picksHtml(picks) : '<p class="note">' + esc(t('combo.lab.presetAbout_' + preset)) + '</p>' + membersRow(preset)) +
-        '<div id="cFields"></div><p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
+        '<div id="cFields"></div>' + A.noSaveHtml() + '<div id="strongSlot"></div><p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
       function fieldsNow() { return C.form(preset, picks).filter(function (f) { return f.type !== 'picks'; }); }
       function readAll() {
         var vals = {};
@@ -114,6 +114,7 @@
       words: vals.words || [], date: vals.date || '', optA: vals.optA || '', optB: vals.optB || '',
       ways: vals.ways || '2', optC: vals.optC || '', optD: vals.optD || ''
     };
+    var noSave = A.noSaveOn();   // 今回は保存しない(案13)
     var ek = C.check(preset, ci);
     if (ek) { $('fErr').textContent = t(ek); if (Snd) Snd.play('nope'); return; }
     var period = null;
@@ -122,31 +123,43 @@
       var pv = P.period ? { kind: P.period } : (vals.period || { kind: P.def || 'week' });
       try { period = A.F.periodOf(pv, ci.profile); } catch (e) { $('fErr').textContent = t('ui.errRange'); if (Snd) Snd.play('nope'); return; }
     }
+    /* 夢の言葉と問いに強いつらさの言葉があれば、占う前に受け止める(案17・一つずつの占いと同じ) */
+    var texts = [];
+    if (ci.words && ci.words.length) texts.push(ci.words.join(' '));
+    if (ci.question && String(ci.question).replace(/\s/g, '')) texts.push(String(ci.question));
+    if (!texts.length || !A.strongCheck || !A.F.showStrong) { go(); return; }
+    $('runBtn').disabled = true;
+    A.strongCheck(texts).then(function (hit) {
+      $('runBtn').disabled = false;
+      if (hit) A.F.showStrong(go); else go();
+    });
+    function go() {
     var keepVals = {}, k;
     /* 空ならプロフィールや今日を使う欄(血液型・名前・夢を見た日)は、次に開いたときへ持ち越さない */
     for (k in vals) if (vals.hasOwnProperty(k) && NO_KEEP.indexOf(k) < 0) keepVals[k] = vals[k];
     keepVals.picks = picks.slice();
-    saveLast(preset, keepVals);
+    if (!noSave) saveLast(preset, keepVals);
     var ids = memberIds(preset, picks, ci.spread);
     var draws = ids.some(function (id) { return DRAWS.indexOf(id) >= 0; });
     if (Snd) Snd.play(draws ? 'tap' : 'run');
     $('runBtn').disabled = true;
     $('fErr').textContent = '';
-    var ctx0 = A.F.ctxOf(null);
+    var ctx0 = A.F.ctxOf(null, noSave);
     I.need(partsOf(preset, ids)).then(function () {
       return Promise.all(ids.map(function (id) { var e = A.engine(id); return e && e.load ? e.load(ctx0) : null; }));
     }).then(function () {
-      var ctx = A.F.ctxOf(period);
+      var ctx = A.F.ctxOf(period, noSave);
       ctx.tz = period ? period.tz : Period.defaultTz();
       var res = C.run(preset, ci, ctx);
       res.data.members.forEach(function (m) { if (m.bug && window.console) console.error('組み合わせの中の占いが止まった', m.id, m.mode, m.err || ''); });
-      var item = H.add({ kind: 'combo', input: { mode: preset }, result: res });
+      var item = A.addResult({ kind: 'combo', input: { mode: preset }, result: res }, noSave);
       A.go('#/r/' + item.id);
     }).then(null, function (e) {
       $('runBtn').disabled = false;
       $('fErr').textContent = t('ui.errRun') + ' ' + (e && e.message ? e.message : '');
       if (window.console && !(e && e.user)) console.error(e);
     });
+    }
   }
 
   /* ── 結果 ── */
@@ -180,9 +193,35 @@
     if (v.up || v.care) return '<span class="c-by"><span class="c-by-k">' + esc(t('combo.lab.byUp')) + '</span>' + esc(names(v.up)) + '<span class="c-by-k c-by-care">' + esc(t('combo.lab.byCare')) + '</span>' + esc(names(v.care)) + '</span>';
     return '';
   }
-  function cline(l, tz, full, mk) {
+  /* 0.5.6 より前に残した結果の、重なり・ずれの古い文のキーを、いまのキーに読み替える(開き直しても読めるように) */
+  function keyOf(k, v) {
+    if (I.exists(k)) return k;
+    var m = /^(combo\.agree\.[a-z]+\.(?:up|care))(\.s)?$/.exec(k);
+    if (m) return m[1] + (v && v.by && v.by.length >= 3 ? '.many' : '.two') + '.0' + (m[2] || '');
+    m = /^(combo\.split\.[a-z]+)(\.s)?$/.exec(k);
+    if (m) {
+      var nu = v && v.up ? v.up.length : 0, nc = v && v.care ? v.care.length : 0;
+      return m[1] + (nu > nc ? '.up' : nc > nu ? '.care' : '.even') + '.0' + (m[2] || '');
+    }
+    return k;
+  }
+  A.comboKeyOf = keyOf;
+  /* 重なった(分かれた)占いごとの「ひとこと」。占いの名前の印の横に1行ずつ添える(文には名前を差しこまない)。日付が入るひとことは、日付も添える */
+  function saysHtml(l, tz) {
+    var v = l.v, s = '';
+    if (!v || !v.says || !v.says.length) return '';
+    v.says.forEach(function (x) {
+      if (!x || !x.k || !I.exists(x.k)) return;
+      var txt = t(x.k, varsOf({ v: x.v }, tz) || undefined);
+      if (/\{[^}]*\}/.test(txt)) return;
+      s += '<span class="c-say"><span class="c-say-n">' + esc(A.methodName(x.id)) + '</span>' + esc(txt) + '</span>';
+    });
+    return s ? '<span class="c-says">' + s + '</span>' : '';
+  }
+  /* mk: 段落の印を付ける(要点とくわしく)。says: 占いごとのひとことも添える(要点とくわしく。ひとこと(brief)は短く保つため付けない) */
+  function cline(l, tz, full, mk, says) {
     var cls = full ? 'r-para' : 'r-line';
-    return '<p class="' + cls + (l.tone > 0 ? ' up' : l.tone < 0 ? ' care' : '') + '">' + (mk ? A.R.pMark(l.k) : '') + esc(t(l.k, varsOf(l, tz) || undefined)) + byTag(l) + '</p>';
+    return '<p class="' + cls + (l.tone > 0 ? ' up' : l.tone < 0 ? ' care' : '') + '">' + (mk ? A.R.pMark(l.k) : '') + esc(t(keyOf(l.k, l.v), varsOf(l, tz) || undefined)) + byTag(l) + (says ? saysHtml(l, tz) : '') + '</p>';
   }
   /* まとまりの見出しの下に添えるもの(夢の月の星座・二人の日干) */
   var STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'], EL5 = ['wood', 'fire', 'earth', 'metal', 'water'];
@@ -224,7 +263,7 @@
   function pts(list) {
     var s = '';
     list.forEach(function (m) {
-      var mv = Reading.compose(m.result, 'brief');
+      var mv = Reading.compose(A.R.withoutOldHour(m.result), 'brief');
       s += '<div class="c-member">' + memberHead(m) + A.R.keptNote(m.id, m.result) + '<div class="r-brief">' + mv.lines.map(A.R.lineWhen(m.result.period && m.result.period.tz)).join('') + '</div></div>';
     });
     return s;
@@ -233,7 +272,7 @@
   function fulls(list) {
     var s = '';
     list.forEach(function (m) {
-      var mr = m.result, msc = mr.score;
+      var mr = A.R.withoutOldHour(m.result), msc = mr.score;
       s += '<div class="c-member" data-m="' + esc(m.id) + '">' + memberHead(m) + A.R.keptNote(m.id, mr);
       if (msc && !msc.flowOnly && !(mr.period && (mr.period.scale === 'decade' || mr.period.scale === 'life'))) s += A.R.scoreCard(msc, mr.period, 'points', mr.scoreFromFirst);
       mr.blocks.forEach(function (b) {
@@ -293,7 +332,7 @@
           var bl = lines.map(function (l) { return cline(l, tz, false); });
           /* 足りなければ、占いごとのひとことで埋める(どの占いかの印を添える) */
           for (var i = 0; i < okm.length && bl.length < 3; i++) {
-            var mv = Reading.compose(okm[i].result, 'brief');
+            var mv = Reading.compose(A.R.withoutOldHour(okm[i].result), 'brief');
             if (mv.lines[0]) bl.push('<p class="r-line' + (mv.lines[0].tone > 0 ? ' up' : mv.lines[0].tone < 0 ? ' care' : '') + '"><span class="r-when">' + esc(A.methodName(okm[i].id)) + '</span>' + esc(t(mv.lines[0].k, mv.lines[0].v || undefined)) + '</p>');
           }
           body += '<div class="r-brief">' + bl.join('') + '</div>' + notes;
@@ -301,14 +340,14 @@
           res.blocks.forEach(function (b) {
             var ls = b.p.map(function (x) { return { k: x.k + '.s', v: x.v, tone: x.tone }; });
             if (b.id === 'intro') return;
-            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + ls.map(function (l) { return cline(l, tz, false, true); }).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + ls.map(function (l) { return cline(l, tz, false, true, true); }).join('') + '</div>';
           });
           body += notes;
           if (timeM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockMembers') + esc(t('combo.lab.blockMembers')) + '</h3>' + pts(timeM);
           if (personM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockPerson') + esc(t('combo.lab.blockPerson')) + '</h3>' + pts(personM);
         } else {
           res.blocks.forEach(function (b) {
-            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + b.p.map(function (x) { return cline(x, tz, true, true); }).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + b.p.map(function (x) { return cline(x, tz, true, true, true); }).join('') + '</div>';
           });
           body += notes;
           if (timeM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockMembers') + esc(t('combo.lab.blockMembers')) + '</h3>' + fulls(timeM);
@@ -318,8 +357,9 @@
         var again = '<div class="r-actions"><a class="btn sub" href="#/c/' + esc(preset) + '">' + esc(t(draws ? 'ui.drawAgain' : 'ui.runAgain')) + '</a>' +
           '<a class="link-btn" href="#/history">' + esc(t('ui.toHistory')) + '</a></div>';
         ['tarot', 'iching'].forEach(function (mid) { var mm = members.filter(function (m) { return m.id === mid && m.state === 'ok' && m.result; })[0]; if (mm) again += A.R.againNote(mid, mm.result); });
-        main.innerHTML = head + lens + panel('result', '', scoreHtml + sumHtml(res, okm, tz) + body) + again + A.backBottom();
+        main.innerHTML = head + lens + (item.temp ? '<p class="note center temp-note">' + esc(t('ui.tempNote')) + '</p>' : '') + panel('result', '', scoreHtml + sumHtml(res, okm, tz) + body) + again + A.backBottom();
         A.frameAll(main);
+        if (A.R && A.R.mountNav) A.R.mountNav(main, length);   // じっくり: 見出しの一覧と「上へ」(result.js)
         A.all(main, '.len').forEach(function (b) { on(b, 'click', function () { Store.setSetting('length', b.getAttribute('data-len')); render(); }); });
         /* 占いごとの絵の動き(音は渡さない) */
         A.all(main, '.c-member').forEach(function (box) {

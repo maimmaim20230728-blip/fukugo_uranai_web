@@ -2,7 +2,8 @@
    ・設計書 5章と docs/stage2_spec.md。いくつかの占いを同じ入力と期間で占い、しるしを重ねて読む。
    ・重ね方: 一致(同じテーマで同じ向きが2つ以上)・ずれ(向きが逆。どちらも消さない)・日付(天体と暦の日に、ほかの占いの向きを重ねる)・
      元素(西洋の4元素と東洋の五行は混ぜない。同じ側どうしだけ)。
-   ・文は書いておいた文を並べるだけ。テーマ・占い・星座の名前を文に差しこまない(テーマごと・向きごと・元素ごとに文を書く)。
+   ・重なりの段落は、重なった数(2つ・3つ以上)とテーマと向きで、ずれの段落は、多数側とテーマで文を分け、言い回しを種つきで選ぶ(0.5.6)。
+  ・文は書いておいた文を並べるだけ。テーマ・占い・星座の名前を文に差しこまない(テーマごと・向きごと・元素ごとに文を書く)。
      どの占いが重なったかは、段落の v.by(占いの id の並び)に入れ、画面が文の外にラベルで添える。差しこむのは日付だけ({d})。
    ・人そのもの(姓名判断・血液型・生まれの図・命式・本命宿・二人の相性)には点も向きも付けない(設計書 5-7)。
    ・総合点数は時の運だけ。2つ以上の占いが同じ向きなら少し強める(設計書 5-7 の3)。タロットと易は期間ごとの最初の引きのしるしで点を出す。
@@ -303,10 +304,38 @@
       }
       if (up.length >= 2 && !care.length) agree.push({ th: th, d: 1, by: up, n: up.length, mag: sx / up.length, o: t });
       else if (care.length >= 2 && !up.length) agree.push({ th: th, d: -1, by: care, n: care.length, mag: sx / care.length, o: t });
-      else if (up.length && care.length) split.push({ th: th, up: up, care: care, o: t });
+      else if (up.length && care.length) split.push({ th: th, up: up, care: care, major: up.length > care.length ? 'up' : care.length > up.length ? 'care' : 'even', o: t });
     }
     agree.sort(function (a, b) { return (b.n - a.n) || (b.mag - a.mag) || (a.o - b.o); });
     return { agree: agree, split: split, ds: ds };
+  }
+
+  /* ── 重なりとずれの文(0.5.6) ──
+     重なりは、重なった数(2つ・3つ以上)で、ずれは多数側(よい向きが多い・整える向きが多い・同じ数)で文を分け、それぞれ言い回しを AGREE_N・SPLIT_N 通り書いた。
+     どれを出すかは占った時刻から決める(総合の運勢と同じ種つきの選び方。同じ入力なら同じ文)。隣り合う段落は言い回しが重ならないよう、段落ごとに1つずつずらす。
+     v.says には、重なった(分かれた)占いが、そのテーマについて言っている「ひとこと」(その占いの段落の .s)のキーを入れる。画面が占いの名前の印の横に1行ずつ添える(文には名前を差しこまない)。 */
+  var AGREE_N = 2, SPLIT_N = 2;
+  var NO_SAY = /^[a-z]+\.(lab|src|idx|yaku|pkt)\./;
+  function seedOf(at) { return Math.floor((at || 0) / 1000) % 2147483647 || 1; }
+  function variantOf(seed, slot, i, n) { return (pickN(seed, slot, n) + i) % n; }
+  function saysOf(members, ids, th, d) {
+    var out = [], i, j;
+    function better(p, best) { return !best || Math.abs(p.tone) > Math.abs(best.tone) || (Math.abs(p.tone) === Math.abs(best.tone) && (p.w || 0) > (best.w || 0)); }
+    for (i = 0; i < ids.length; i++) {
+      var m = null, best = null, bl, pj;
+      for (j = 0; j < members.length; j++) if (members[j].id === ids[i] && members[j].state === 'ok' && members[j].result) { m = members[j]; break; }
+      if (!m) continue;
+      for (bl = 0; bl < (m.result.blocks || []).length; bl++) {
+        var ps = m.result.blocks[bl].p || [];
+        for (pj = 0; pj < ps.length; pj++) {
+          var p = ps[pj];
+          if (p.th !== th || typeof p.tone !== 'number' || sign(p.tone) !== d || NO_SAY.test(p.k)) continue;
+          if (better(p, best)) best = p;
+        }
+      }
+      if (best) out.push({ id: ids[i], d: d, k: best.k + '.s', v: best.v ? clone(best.v) : null });
+    }
+    return out;
   }
 
   /* ── 日付の重なり ── */
@@ -439,6 +468,7 @@
      言い回しは型ごとに SUM_N 通り。どれを使うかは占った時刻から決める(開き直しても同じ文。乱数は使わない)。
      相性・名前の組み合わせ(人そのもの)には出さない。 */
   var SUM_N = { open: 4, lead: 4, also: 3, split: 3, date: 3, even: 3, close: 4 };
+  var CLOSE_N_DIR = 2;   // 結びは、いちばん強いテーマの向き(よい・整える)ごとにも書き分ける(0.5.6)。向きが無いときは SUM_N.close 通り
   var SPAN_OF = { day: 'day', week: 'week', month: 'month', long: 'long' };
   var LEAD_MIN = 8;   // 重なりが無いとき、テーマの点が 50 から8点以上離れていれば、そのテーマを先に書く
   /* 期間の長さの4つの分け方(書き出しの文の言い回しに使う): 1日・1週ほど・1か月ほど・それより長い */
@@ -455,7 +485,7 @@
   function summaryOf(preset, ov, dates, score, period, at) {
     if (preset === 'aisho' || preset === 'namae') return null;
     var seed = Math.floor((at || 0) / 1000) % 2147483647 || 1, out = [], slot = 0;
-    function put(base, type, v) { out.push({ k: K + 'sum.' + base + '.' + pickN(seed, slot++, SUM_N[type]), v: v || null, type: type }); }
+    function put(base, type, v, cnt) { out.push({ k: K + 'sum.' + base + '.' + pickN(seed, slot++, cnt || SUM_N[type]), v: v || null, type: type }); }
     var band = score && typeof score.band === 'number' ? score.band : null;
     if (band === null) put('open.none', 'open'); else put('open.' + band + '.' + spanOf(period), 'open');
     var lead = ov.agree[0] || null, used = {};
@@ -478,7 +508,9 @@
     for (var j = 0; j < ov.split.length && !sp; j++) if (!used[ov.split[j].th]) sp = ov.split[j];
     if (sp) put('split.' + sp.th, 'split');
     if (dates.length && period) put('date.' + (dates[0].d > 0 ? 'up' : 'care'), 'date', { at: dates[0].at, unit: period.unit });
-    if (band === null) put('close.none', 'close'); else put('close.' + band, 'close');
+    /* 結び: 帯に合わせ、いちばん強いテーマの向きにも合わせる(帯と向きが食い違う結びを出さない) */
+    var bk = band === null ? 'none' : String(band);
+    if (lead) put('close.' + bk + '.' + (lead.d > 0 ? 'up' : 'care'), 'close', null, CLOSE_N_DIR); else put('close.' + bk, 'close');
     return out;
   }
 
@@ -574,11 +606,14 @@
     if (members.some(function (m) { return m.role === 'person'; }) && (preset === 'custom')) intro.push(para(K + 'note.person', 0.2, null, null));
     blocks.push(block('intro', null, intro));
     if (nLens >= 2) {
-      var ap = ov.agree.map(function (a) { return para(K + 'agree.' + a.th + '.' + (a.d > 0 ? 'up' : 'care'), 0.9 + 0.02 * Math.min(a.n, 5), a.th, a.d, { by: a.by }); });
+      var pseed = seedOf(now);
+      var ap = ov.agree.map(function (a, i) {
+        return para(K + 'agree.' + a.th + '.' + (a.d > 0 ? 'up' : 'care') + '.' + (a.n >= 3 ? 'many' : 'two') + '.' + variantOf(pseed, 31, i, AGREE_N), 0.9 + 0.02 * Math.min(a.n, 5), a.th, a.d, { by: a.by, says: saysOf(lens, a.by, a.th, a.d) });
+      });
       if (!ap.length && !ov.split.length) ap.push(para(K + 'note.none', 0.3, null, null));
       /* 重なりが無く分かれだけのときは、見出しだけのまとまりを出さない */
       if (ap.length) blocks.push(block('agree', K + 'lab.blockAgree', ap));
-      if (ov.split.length) blocks.push(block('split', K + 'lab.blockSplit', ov.split.map(function (s) { return para(K + 'split.' + s.th, 0.72, s.th, null, { up: s.up, care: s.care }); })));
+      if (ov.split.length) blocks.push(block('split', K + 'lab.blockSplit', ov.split.map(function (s, i) { return para(K + 'split.' + s.th + '.' + s.major + '.' + variantOf(pseed, 32, i, SPLIT_N), 0.72, s.th, null, { up: s.up, care: s.care, says: saysOf(lens, s.up, s.th, 1).concat(saysOf(lens, s.care, s.th, -1)) }); })));
     }
     if (dates.length) blocks.push(block('dates', K + 'lab.blockDates', dates.map(function (d) { return para(K + 'date.' + d.th + '.' + (d.d > 0 ? 'up' : 'care'), 0.8, d.th, d.d, { at: d.at, unit: period.unit, by: d.by }); })));
     if (els.length) blocks.push(block('elements', K + 'lab.blockElements', els.map(function (e) { return para(K + 'el.' + e.side + '.' + e.e, 0.5, null, null, { by: e.by }); })));
@@ -604,7 +639,10 @@
     ['nontime', 'aisho', 'mayoi', 'namae', 'yume'].forEach(function (x) { out.push(K + 'intro.' + x); });
     ['single', 'apart', 'person', 'none'].forEach(function (x) { out.push(K + 'note.' + x); });
     for (i = 0; i < THEMES.length; i++) {
-      out.push(K + 'agree.' + THEMES[i] + '.up', K + 'agree.' + THEMES[i] + '.care', K + 'split.' + THEMES[i], K + 'date.' + THEMES[i] + '.up', K + 'date.' + THEMES[i] + '.care');
+      var dd, sp, mj, vv, DIRS = ['up', 'care'], SPANS = ['two', 'many'], MAJORS = ['up', 'care', 'even'];
+      for (dd = 0; dd < DIRS.length; dd++) for (sp = 0; sp < SPANS.length; sp++) for (vv = 0; vv < AGREE_N; vv++) out.push(K + 'agree.' + THEMES[i] + '.' + DIRS[dd] + '.' + SPANS[sp] + '.' + vv);
+      for (mj = 0; mj < MAJORS.length; mj++) for (vv = 0; vv < SPLIT_N; vv++) out.push(K + 'split.' + THEMES[i] + '.' + MAJORS[mj] + '.' + vv);
+      out.push(K + 'date.' + THEMES[i] + '.up', K + 'date.' + THEMES[i] + '.care');
     }
     for (i = 0; i < EL_WEST.length; i++) out.push(K + 'el.west.' + EL_WEST[i]);
     for (i = 0; i < EL_EAST.length; i++) out.push(K + 'el.east.' + EL_EAST[i], K + 'namae.fill.' + EL_EAST[i], K + 'namae.same.' + EL_EAST[i]);
@@ -615,7 +653,7 @@
   /* 総合の運勢の文のキー(ひとことは無い。1文ずつ) */
   function sumKeys() {
     var out = [], v, b, i;
-    function n(base, type) { for (v = 0; v < SUM_N[type]; v++) out.push(K + 'sum.' + base + '.' + v); }
+    function n(base, type, cnt) { for (v = 0; v < (cnt || SUM_N[type]); v++) out.push(K + 'sum.' + base + '.' + v); }
     for (b = 0; b < 5; b++) for (var sp in SPAN_OF) n('open.' + b + '.' + sp, 'open');
     n('open.none', 'open');
     for (i = 0; i < THEMES.length; i++) {
@@ -624,8 +662,8 @@
       n('split.' + THEMES[i], 'split');
     }
     n('date.up', 'date'); n('date.care', 'date'); n('even', 'even');
-    for (b = 0; b < 5; b++) n('close.' + b, 'close');
-    n('close.none', 'close');
+    for (b = 0; b < 5; b++) { n('close.' + b, 'close'); n('close.' + b + '.up', 'close', CLOSE_N_DIR); n('close.' + b + '.care', 'close', CLOSE_N_DIR); }
+    n('close.none', 'close'); n('close.none.up', 'close', CLOSE_N_DIR); n('close.none.care', 'close', CLOSE_N_DIR);
     return out;
   }
 
@@ -634,6 +672,6 @@
     DIR_MIN: DIR_MIN, BOOST_MIN: BOOST_MIN,
     roleOf: roleOf, membersOf: membersOf, usesPeriod: usesPeriod, needsProfile: needsProfile, form: form, check: check, run: run,
     memberInput: memberInput, firstKey: firstKey, fromScore: fromScore, combineVals: combineVals, dominant: dominant, pairRel: pairRel,
-    overlayDirs: overlayDirs, overlayDates: overlayDates, overlayElements: overlayElements, allKeys: allKeys, sumKeys: sumKeys, summaryOf: summaryOf, spanOf: spanOf, SUM_N: SUM_N
+    overlayDirs: overlayDirs, overlayDates: overlayDates, overlayElements: overlayElements, allKeys: allKeys, sumKeys: sumKeys, summaryOf: summaryOf, spanOf: spanOf, SUM_N: SUM_N, CLOSE_N_DIR: CLOSE_N_DIR, AGREE_N: AGREE_N, SPLIT_N: SPLIT_N, saysOf: saysOf
   };
 });

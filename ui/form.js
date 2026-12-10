@@ -28,10 +28,10 @@
     var i;
     if (f.type === 'profile' || f.type === 'profile2') {
       var profs = Prof.list();
-      if (!profs.length) return s + label + '<p class="note">' + esc(t('ui.needProfile')) + '</p><a class="btn sub" href="#/profile/new">' + esc(t('ui.profileAddFirst')) + '</a></div>';
+      if (!profs.length) return s + label + '<p class="note">' + esc(t('ui.needProfile')) + '</p><a class="btn sub" href="#/profile/new' + esc(A.backArg()) + '">' + esc(t('ui.profileAddFirst')) + '</a></div>';
       s += label + '<div class="chips">';
       profs.forEach(function (p) { s += '<button type="button" class="chip' + (val === p.id ? ' on' : '') + '" data-v="' + esc(p.id) + '">' + esc(p.label || t('ui.profileNoName')) + '</button>'; });
-      s += '</div><a class="mini-link" href="#/profile/new">' + esc(t('ui.profileAdd')) + '</a>';
+      s += '</div><a class="mini-link" href="#/profile/new' + esc(A.backArg()) + '">' + esc(t('ui.profileAdd')) + '</a>';
     } else if (f.type === 'period') {
       var kinds = f.periods || Period.KINDS;
       s += label + '<div class="chips">';
@@ -149,8 +149,34 @@
     refreshWhen(root);
   }
 
-  function ctxOf(period) {
-    return { now: Date.now(), period: period, settings: Store.settings(), rand: R, history: H, part: I.part, t: I.t, lang: I.lang() };
+  /* noSave: 保存しないで占うとき。履歴は読むだけにする(最初の引きを新しく書き残さない) */
+  function ctxOf(period, noSave) {
+    return { now: Date.now(), period: period, settings: Store.settings(), rand: R, history: noSave ? A.readOnlyHistory() : H, part: I.part, t: I.t, lang: I.lang() };
+  }
+
+  /* ── 「今回は保存しないで占う」の切り替え(案13)。開くたびに切れた状態から。入れておくと、結果・問い・夢の言葉が履歴にも、最初の札を覚える仕組みにも、前回の入力にも残らない ── */
+  function noSaveHtml() {
+    return '<div class="field no-save"><label class="check"><input type="checkbox" id="noSave"> ' + esc(t('ui.noSave')) + '</label><p class="note">' + esc(t('ui.noSaveNote')) + '</p></div>';
+  }
+  function noSaveOn() { var el = $('noSave'); return !!(el && el.checked); }
+  A.noSaveHtml = noSaveHtml; A.noSaveOn = noSaveOn;
+
+  /* 強いつらさの言葉の見分けにかける文(案17)。夢占いの言葉と、タロットの問い(問いを書いて占うは ui/ask.js が、動物の気持ちは占いの部品が、それぞれ受け止める) */
+  function strongTexts(id, mode, input) {
+    if (id === 'dream' && input.words && input.words.length) return [input.words.join(' ')];
+    if (id === 'tarot' && mode !== 'ask' && mode !== 'animal' && input.question) return [String(input.question)];
+    return [];
+  }
+  /* 受け止めの一言と公的な相談窓口のリンク。「このまま占う」か「やめる」を選べる */
+  function showStrong(proceed) {
+    var slot = $('strongSlot');
+    if (!slot) { proceed(); return; }
+    slot.innerHTML = '<div class="strong-box" role="group"><p class="ask-msg">' + esc(t('qtarot.n.strong')) + '</p>' + (A.askHelpLink ? A.askHelpLink('mamoru') : '') +
+      '<p class="ask-msg">' + esc(t('ui.strongAfter')) + '</p>' +
+      '<div class="ask-btns"><button type="button" class="btn" id="strongGo">' + esc(t('ui.strongGo')) + '</button><button type="button" class="btn sub" id="strongClose">' + esc(t('ui.strongClose')) + '</button></div></div>';
+    on($('strongGo'), 'click', function () { slot.innerHTML = ''; proceed(); });
+    on($('strongClose'), 'click', function () { slot.innerHTML = ''; });
+    if (slot.scrollIntoView) { try { slot.scrollIntoView(false); } catch (e) { /* 古い端末 */ } }
   }
 
   /* ── 占いの入力の画面 ── */
@@ -187,8 +213,8 @@
       var modeAbout = I.exists(id + '.lab.modeAbout_' + mode) ? '<p class="note">' + esc(t(id + '.lab.modeAbout_' + mode)) + '</p>' : '';
       /* 問いを書いて占う: 読む・確かめる・直すの画面は ui/ask.js */
       if (eng.custom && eng.custom[mode] && A.askView) { A.askView(main, { id: id, eng: eng, mode: mode, head: head, tabs: tabs, modeAbout: modeAbout }); return; }
-      main.innerHTML = head + tabs + panel('form', tt(id + '.lab.mode_' + mode, A.methodName(id)), modeAbout + body + (needsInput ? A.privacyNote() : '') +
-        '<p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
+      main.innerHTML = head + tabs + panel('form', tt(id + '.lab.mode_' + mode, A.methodName(id)), modeAbout + body + (needsInput ? A.privacyNote() : '') + noSaveHtml() +
+        '<div id="strongSlot"></div><p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
       // 選ぶ欄
       bindFields(main);
       on($('runBtn'), 'click', function () { run(id, eng, mode, fields, main); });
@@ -196,7 +222,7 @@
   };
 
   function run(id, eng, mode, fields, main) {
-    var vals = {}, input = { mode: mode }, period = null, err = null, profile = null;
+    var vals = {}, input = { mode: mode }, period = null, err = null, profile = null, noSave = noSaveOn();
     fields.forEach(function (f) {
       var el = main.querySelector('.field[data-f="' + f.id + '"]');
       if (!el) return;
@@ -218,25 +244,34 @@
     var pf = null;
     fields.forEach(function (f) { if (f.type === 'period') pf = vals[f.id]; });
     try { if (pf) period = periodOf(pf, profile); } catch (e) { $('fErr').textContent = t('ui.errRange'); if (Snd) Snd.play('nope'); return; }
-    saveLast(id, mode, vals);
+    var texts = strongTexts(id, mode, input);
+    if (!texts.length || !A.strongCheck) { proceed(); return; }
+    /* 強いつらさの言葉があれば、占う前に受け止める */
+    $('runBtn').disabled = true;
+    A.strongCheck(texts).then(function (hit) {
+      $('runBtn').disabled = false;
+      if (hit) showStrong(proceed); else proceed();
+    });
+    function proceed() {
+    if (!noSave) saveLast(id, mode, vals);
     /* 占う音。カードや筮竹を使う占いは、結果の画面で混ぜる・めくる・線の音を鳴らすので、ここは軽く */
     if (Snd) Snd.play(eng.draws ? 'tap' : 'run');
     $('runBtn').disabled = true;
-    var ctx = ctxOf(period);
+    var ctx = ctxOf(period, noSave), HH = noSave ? A.readOnlyHistory() : H;
     Promise.resolve().then(function () {
-      /* 引く占い(タロット・易)は、同じ期間・同じ問いなら最初の引きをそのまま読む(core/keep.js) */
-      if (eng.draws && Keep) return Keep.run(H, { method: id, mode: mode, input: input, period: period, now: Date.now(), tz: ctx.tz || Period.defaultTz() }, function (inp) { return eng.run(mode, inp, ctx); });
+      /* 引く占い(タロット・易)は、同じ期間・同じ問いなら最初の引きをそのまま読む(core/keep.js)。保存しないときは、読むだけで書き残さない */
+      if (eng.draws && Keep) return Keep.run(HH, { method: id, mode: mode, input: input, period: period, now: Date.now(), tz: ctx.tz || Period.defaultTz() }, function (inp) { return eng.run(mode, inp, ctx); });
       return eng.run(mode, input, ctx);
     }).then(function (result) {
       // 時の運に引く占い(タロット・易)は、同じ人・同じ期間・同じ占い方の最初の引きの点数を使う
       if (eng.draws && result.score && period) {
         // 鍵は「人・期間・占い・占い方」だけ。テーマを入れると、テーマを変えるだけで点を引き直せてしまう(点は6テーマ全部から出るので、テーマで変わらない)
         var key = (profile ? profile.id : '-') + '|' + Period.keyOf(period) + '|' + id + '|' + mode;
-        var first = H.firstDraw(key);
+        var first = HH.firstDraw(key);
         if (first) { result.score = first.score; result.scoreFromFirst = first.at; }
-        else H.setFirstDraw(key, { score: result.score, at: result.at || Date.now(), signs: result.signs || null });   // signs は組み合わせ占いが重ねるときに使う
+        else { try { HH.setFirstDraw(key, { score: result.score, at: result.at || Date.now(), signs: result.signs || null }); } catch (e) { /* 空き不足で残せなくても占いは続ける */ } }   // signs は組み合わせ占いが重ねるときに使う
       }
-      var item = H.add({ kind: id, input: { mode: mode }, result: result });
+      var item = A.addResult({ kind: id, input: { mode: mode }, result: result }, noSave);
       A.go('#/r/' + item.id);
     }, function (e) {
       $('runBtn').disabled = false;
@@ -244,9 +279,10 @@
       // 入力の食い違い(部品が e.user = true を付けて止めたもの)はプログラムの誤りではないので、記録しない
       if (window.console && !(e && e.user)) console.error(e);
     });
+    }
   }
 
   A.ctxOf = ctxOf;
   /* 組み合わせ占いの画面(ui/combo.js)が使う欄の部品 */
-  A.F = { fieldHtml: fieldHtml, readField: readField, bindFields: bindFields, refreshWhen: refreshWhen, periodOf: periodOf, ctxOf: ctxOf, tt: tt };
+  A.F = { fieldHtml: fieldHtml, readField: readField, bindFields: bindFields, refreshWhen: refreshWhen, periodOf: periodOf, ctxOf: ctxOf, tt: tt, noSaveHtml: noSaveHtml, noSaveOn: noSaveOn, showStrong: showStrong };
 })();

@@ -19,7 +19,7 @@
   var FROMS = ['this', 'next', 'jan'];
   /* 書き直すときのために、この画面を開いている間だけ覚えておく(端末にも残さない。画面を開き直すたびに空にする) */
   var state = null;
-  function fresh() { return { text: '', reading: null, from: 'this', single: false, typeOnly: false }; }
+  function fresh() { return { text: '', reading: null, from: 'this', single: false, typeOnly: false, noSave: false }; }
 
   function L(k, v) { return esc(t(K + k, v)); }
   function tz() { return Period && Period.defaultTz ? Period.defaultTz() : undefined; }
@@ -31,6 +31,20 @@
   }
 
   A.askHelpLink = helpLink;   // 結果の画面の知らせ(ui/draw_tarot.js の vis 'help:<窓口>')も、ここで作る
+
+  /* 強いつらさの言葉の見分け(案17)。夢占いの言葉と、タロットの問いの欄(問いを書いて占う以外)も、問いを書いて占うと同じ辞書・同じ読みでかける。
+     texts は文の並び。1つでも強いつらさの言葉があれば true を返す(Promise)。辞書は端末の中のもの(data/qread_ja.json)で、文はどこにも送らない */
+  A.strongCheck = function (texts) {
+    var list = (texts || []).filter(function (x) { return x && String(x).replace(/\s/g, ''); });
+    var tarot = A.engine('tarot');
+    if (!list.length || !Q || !tarot || !tarot.load || !tarot.dict) return Promise.resolve(false);
+    return I.need(['qtarot']).then(function () { return tarot.load(A.ctxOf(null)); }).then(function () {
+      var d = tarot.dict();
+      if (!d) return false;
+      for (var i = 0; i < list.length; i++) { if (Q.read(String(list[i]), d).safety === 'strong') return true; }
+      return false;
+    }).then(null, function (e) { if (window.console) console.error(e); return false; });
+  };
 
   A.askView = function (main, o) {
     var eng = o.eng, id = o.id;
@@ -50,9 +64,10 @@
         '<div class="field"><label class="flabel" for="askQ">' + L('f_q') + '</label>' +
         '<textarea class="in ask-q" id="askQ" maxlength="' + eng.MAX_ASK + '" rows="4" placeholder="' + L('ph_q') + '"></textarea>' +
         '<p class="ask-count" id="askCount" aria-live="polite"></p><p class="note">' + L('note_q') + '</p></div>' +
-        '<p class="form-err" id="fErr" role="alert"></p>' + btns([{ id: 'askRead', label: L('btn_read') }]);
+        A.noSaveHtml() + '<p class="form-err" id="fErr" role="alert"></p>' + btns([{ id: 'askRead', label: L('btn_read') }]);
       draw(t('tarot.lab.mode_ask'), body);
       var ta = $('askQ'), cnt = $('askCount');
+      if ($('noSave')) $('noSave').checked = !!state.noSave;
       ta.value = state.text || '';
       function count() { cnt.textContent = I.formatNumber(Array.from ? Array.from(ta.value).length : ta.value.length) + ' / ' + I.formatNumber(eng.MAX_ASK); }
       count();
@@ -61,7 +76,7 @@
       on($('askRead'), 'click', function () {
         var text = String(ta.value || '').replace(/^[\s　]+|[\s　]+$/g, '');
         if (!text) { $('fErr').textContent = t(K + 'empty_q'); if (Snd) Snd.play('nope'); return; }
-        state.text = text; state.from = 'this'; state.single = false; state.typeOnly = false;
+        state.text = text; state.from = 'this'; state.single = false; state.typeOnly = false; state.noSave = A.noSaveOn();
         try { state.reading = Q.read(text, eng.dict()); }
         catch (e) { if (window.console) console.error(e); $('fErr').textContent = t('ui.errRun'); return; }
         if (Snd) Snd.play('tap');
@@ -251,14 +266,15 @@
       var input = { question: state.text, reading: state.reading, monthFrom: state.from };
       if (state.single) input.single = true;
       if (state.typeOnly) input.typeOnly = true;
-      var ctx = A.ctxOf(null);
+      var noSave = !!state.noSave, HH = noSave ? A.readOnlyHistory() : H;
+      var ctx = A.ctxOf(null, noSave);
       ctx.tz = tz();
       Promise.resolve().then(function () {
-        /* 同じ日に同じ問い(同じ並べ方)なら、最初に引いた札をそのまま読む(core/keep.js) */
-        if (Keep) return Keep.run(H, { method: id, mode: 'ask', input: input, period: null, now: Date.now(), tz: ctx.tz }, function (inp) { return eng.run('ask', inp, ctx); });
+        /* 同じ日に同じ問い(同じ並べ方)なら、最初に引いた札をそのまま読む(core/keep.js)。保存しないときは、読むだけで書き残さない */
+        if (Keep) return Keep.run(HH, { method: id, mode: 'ask', input: input, period: null, now: Date.now(), tz: ctx.tz }, function (inp) { return eng.run('ask', inp, ctx); });
         return eng.run('ask', input, ctx);
       }).then(function (result) {
-        var item = H.add({ kind: id, input: { mode: 'ask' }, result: result });
+        var item = A.addResult({ kind: id, input: { mode: 'ask' }, result: result }, noSave);
         A.go('#/r/' + item.id);
       }, function (e) {
         if (btn) btn.disabled = false;

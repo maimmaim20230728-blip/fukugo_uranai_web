@@ -10,20 +10,20 @@
 }
 .dr-moon { display: block; width: 54px; height: 54px; margin: 0 auto 4px; color: var(--gold); }
 .dr-head {
-  font-family: var(--serif); font-size: 26px; line-height: 1.4; letter-spacing: 0.1em;
+  font-family: var(--serif); font-size: 1.625rem; line-height: 1.4; letter-spacing: 0.1em;
   color: var(--gold-soft); text-shadow: 0 0 12px var(--gold-glow);
 }
 .dr-tags { margin-top: 6px; }
 .dr-tag {
-  display: inline-block; margin: 2px 4px; padding: 0 12px; font-size: 12px; line-height: 22px;
+  display: inline-block; margin: 2px 4px; padding: 0 12px; font-size: 0.75rem; line-height: 22px;
   color: var(--gold); border: 1px solid rgba(217, 183, 108, 0.5); border-radius: 999px;
 }
 
 /* 入れた言葉・ほかの候補 */
-.dr-from, .dr-alts { margin: 8px 0 0; font-size: 13px; line-height: 1.8; color: var(--text-dim); }
+.dr-from, .dr-alts { margin: 8px 0 0; font-size: 0.8125rem; line-height: 1.8; color: var(--text-dim); }
 .dr-k { margin-right: 8px; color: var(--gold); }
 .dr-q { color: var(--text); }
-.dr-how { margin-left: 8px; font-size: 12px; }
+.dr-how { margin-left: 8px; font-size: 0.75rem; }
 .dr-chip {
   display: inline-block; margin: 2px 6px 2px 0; padding: 0 12px; line-height: 24px;
   color: var(--text); border: 1px dashed rgba(217, 183, 108, 0.5); border-radius: 999px;
@@ -31,11 +31,11 @@
 
 /* 見つからなかった言葉 */
 .dr-nf { margin: 4px 0 10px; }
-.dr-lead { margin: 0 0 8px; font-size: 14px; color: var(--text-dim); }
+.dr-lead { margin: 0 0 8px; font-size: 0.875rem; color: var(--text-dim); }
 .dr-nf-item { margin: 0 0 8px; padding: 8px 12px; border-left: 2px solid rgba(217, 183, 108, 0.5); background: rgba(34, 24, 82, 0.4); }
-.dr-nf-item .dr-q { font-family: var(--serif); font-size: 18px; }
-.dr-none { margin: 4px 0 0; font-size: 13px; color: var(--text-dim); }
+.dr-nf-item .dr-q { font-family: var(--serif); font-size: 1.125rem; }
+.dr-none { margin: 4px 0 0; font-size: 0.8125rem; color: var(--text-dim); }
 
 /* 注意書き・同じ言葉を1つにまとめたことの一行 */
-.dr-dup { margin: 4px 0 6px; font-size: 13px; line-height: 1.8; color: var(--gold); }
-.dr-note { margin: 4px 0 0; font-size: 13px; line-height: 1.8; color: var(--text-dim); }
+.dr-dup { margin: 4px 0 6px; font-size: 0.8125rem; line-height: 1.8; color: var(--gold); }
+.dr-note { margin: 4px 0 0; font-size: 0.8125rem; line-height: 1.8; color: var(--text-dim); }

@@ -9,7 +9,7 @@
      分かるときは、表に出る型の読みに「遺伝子型から見た持ち味」の段落を足す(このアプリの楽しみ方。geno.about に書く)。
      欄 'geno'・'geno2'(choice。初めは 'none')か、プロフィールの bloodGeno(型が同じときだけ)を使う。型と合わない遺伝子型は止める。
    ・文のキーは 'blood.bt.A.general'(型×general/work/people)・'blood.pair.A.B'(10組)・'blood.about'・
-     'blood.geno.AO.general'(遺伝子型4つ×3テーマ)・'blood.geno.about'。
+     'blood.geno.AO.general'(遺伝子型4つ×3テーマ。ほかに love と rest が各型・各遺伝子型にある=恋愛や大切な人との接し方・つかれたときの休み方)・'blood.geno.about'。
      各段落に .s(ひとこと)を足したキーが、読む長さ「ひとこと」「要点」で使われる。
    ・同じ入力なら、いつも同じ結果。乱数は使わない。
    ・古い WebView(Chrome 51 程度)でも動くように、var と function だけで書く。 */
@@ -23,6 +23,12 @@
   var MODES = ['type', 'aisho'];
   var BT_THEMES = ['general', 'work', 'people'];
   var BT_WEIGHT = { general: 1, work: 0.8, people: 0.8 };
+  /* 恋愛や大切な人との接し方(love)と、つかれたときの休み方(rest)。画面のテーマは love と health を使う。
+     型の読みでは、それぞれ見出しのついた別のまとまりにする */
+  var EXTRA = [
+    { id: 'love', th: 'love', w: 0.8, gw: 0.6, block: 'lab.blockLove' },
+    { id: 'rest', th: 'health', w: 0.8, gw: 0.6, block: 'lab.blockRest' }
+  ];
   /* 遺伝子型。選べるのは A と B の型だけ(O は OO、AB は AB の1通り) */
   var GENO_LIST = ['AA', 'AO', 'BB', 'BO'];
   var GENO_PICK = ['none', 'AA', 'AO', 'BB', 'BO'];
@@ -150,8 +156,12 @@
     if (mode === 'type') {
       var ps = BT_THEMES.map(function (th) { return Reading.para(K('bt.' + a + '.' + th), BT_WEIGHT[th], th, null); });
       blocks = [Reading.block('type', K('lab.blockType'), ps, 'drop')];
+      EXTRA.forEach(function (x) {
+        blocks.push(Reading.block(x.id, K(x.block), [Reading.para(K('bt.' + a + '.' + x.id), x.w, x.th, null)], null));
+      });
       if (ga) {
         var gs = BT_THEMES.map(function (th) { return Reading.para(K('geno.' + ga + '.' + th), GENO_WEIGHT[th], th, null); });
+        EXTRA.forEach(function (x) { gs.push(Reading.para(K('geno.' + ga + '.' + x.id), x.gw, x.th, null)); });
         gs.push(Reading.para(K('geno.about'), 0.2, null, null));
         blocks.push(Reading.block('geno', K('lab.blockGeno'), gs, null));
       }

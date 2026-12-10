@@ -92,6 +92,8 @@
   }
   A.views.profile = function (main, args) {
     var id = args[0];
+    /* 占いの入力の画面から来たときは、保存したあとそこへ戻す(案1)。戻り先は #/m/ か #/c/ で始まる道だけ */
+    var back = A.safeBack(args[1]);
     var p = id && id !== 'new' ? Prof.get(id) : null;
     var isNew = !p;
     if (!p) p = { label: Prof.list().length ? '' : t('ui.profileSelfDefault'), birth: { y: '', m: '', d: '', h: '', mi: '', timeKnown: true, tz: Period.defaultTz() }, name: { sei: '', mei: '' }, blood: null, bloodGeno: null, daiunDir: null };
@@ -131,12 +133,14 @@
         '<p class="note">' + esc(t('ui.fNameNote')) + '</p></div>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.fBlood')) + '</span>' +
         chips('fBlood', [{ v: 'A', label: 'A' }, { v: 'B', label: 'B' }, { v: 'O', label: 'O' }, { v: 'AB', label: 'AB' }, { v: null, label: t('ui.unknown') }], p.blood) + '</div>' +
+      /* 血液型の遺伝子型と大運の向きは、はじめは折りたたむ(案5)。すでに入っている人は開いた状態 */
+      '<details class="manual more-opt" id="moreBox"' + (p.bloodGeno || p.daiunDir ? ' open' : '') + '><summary>' + esc(t('ui.fMore')) + '</summary>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.fBloodGeno')) + '</span>' +
         chips('fGeno', [{ v: 'AA', label: 'AA' }, { v: 'AO', label: 'AO' }, { v: 'BB', label: 'BB' }, { v: 'BO', label: 'BO' }, { v: null, label: t('ui.unknown') }], p.bloodGeno || null) +
         '<p class="note">' + esc(t('ui.fBloodGenoNote')) + '</p></div>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.fDaiun')) + '</span>' +
         chips('fDaiun', [{ v: 'm', label: t('ui.daiunM') }, { v: 'f', label: t('ui.daiunF') }, { v: null, label: t('ui.daiunNone') }], p.daiunDir) +
-        '<p class="note">' + esc(t('ui.fDaiunNote')) + '</p></div>' +
+        '<p class="note">' + esc(t('ui.fDaiunNote')) + '</p></div></details>' +
       A.privacyNote() +
       '<p class="form-err" id="fErr" role="alert"></p>' +
       '<button class="btn" id="saveBtn" type="button">' + esc(t('ui.save')) + '</button>' +
@@ -180,6 +184,37 @@
         }, function () { $('placeList').innerHTML = '<li class="note">' + esc(t('ui.placeLoadError')) + '</li>'; });
       }, 220);
     });
+    /* 入れ間違いの欄を赤い枠で示して、その欄まで画面を動かす(案5) */
+    var BAD_IDS = ['fY', 'fM', 'fD', 'fH', 'fMi', 'fGeno', 'fLat', 'fLon', 'fTz'];
+    function clearBad() {
+      BAD_IDS.forEach(function (i) { var e = $(i); if (e) { e.classList.remove('bad'); e.removeAttribute('aria-invalid'); } });
+      $('fErr').textContent = '';
+    }
+    function openManual() { var d = main.querySelector('.manual:not(.more-opt)'); if (d) d.setAttribute('open', ''); }
+    /* 保存済みの人の「生まれの情報」の箱が閉じているときは開く(隠すボタンの表示もそろえる) */
+    function openBirth() { if (!isNew && $('birthBox') && $('birthBox').classList.contains('hidden')) peek($('birthPeek'), $('birthBox')); }
+    function toField(el) {
+      if (!el) return;
+      if (el.tagName === 'INPUT' && el.focus) { try { el.focus(); } catch (e) { /* なし */ } }
+      if (el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e) { el.scrollIntoView(); } }
+    }
+    function showBad(ids, msg) {
+      $('fErr').textContent = msg;
+      var first = null;
+      if (ids.some(function (i) { return i && /^f(Y|M|D|H|Mi|Lat|Lon|Tz)$/.test(i); })) openBirth();   // 隠れていた生まれの情報を開く(場所・時間帯の欄も外側の箱の中)
+      if (ids.some(function (i) { return i && /^f(Lat|Lon|Tz)$/.test(i); })) openManual();   // 折りたたんだ「緯度・経度・時間帯」も開く
+      ids.forEach(function (i) {
+        var e = i ? $(i) : null;
+        if (!e) return;
+        e.classList.add('bad');
+        if (e.tagName === 'INPUT') e.setAttribute('aria-invalid', 'true');
+        if (!first) first = e;
+      });
+      if (first && first.id === 'fGeno') $('moreBox').setAttribute('open', '');   // 折りたたんだ中の欄は開く
+      toField(first);
+    }
+    ['fY', 'fM', 'fD', 'fH', 'fMi', 'fLat', 'fLon', 'fTz'].forEach(function (i) { on($(i), 'input', function () { $(i).classList.remove('bad'); $(i).removeAttribute('aria-invalid'); }); });
+    A.all($('fGeno'), '.chip').forEach(function (c) { on(c, 'click', function () { $('fGeno').classList.remove('bad'); }); });
     on($('saveBtn'), 'click', function () {
       var noTime = $('fNoTime').checked;
       var lat = $('fLat').value === '' ? null : +$('fLat').value, lon = $('fLon').value === '' ? null : +$('fLon').value;
@@ -195,14 +230,29 @@
       };
       // 遺伝子型だけ選んだときは、その表に出る型にする。型と合わないときは止める
       if (np.bloodGeno && !np.blood) np.blood = np.bloodGeno.charAt(0);
-      if (np.bloodGeno && np.bloodGeno.charAt(0) !== np.blood) { $('fErr').textContent = t('ui.errGeno'); return; }
-      if (!noTime && ($('fH').value === '' || $('fMi').value === '')) { $('fErr').textContent = t('ui.errTime'); return; }
-      try { Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch (e) { $('fErr').textContent = t('ui.errTz'); return; }
+      clearBad();
+      if (np.bloodGeno && np.bloodGeno.charAt(0) !== np.blood) { showBad(['fGeno'], t('ui.errGeno')); return; }
+      if (!noTime && ($('fH').value === '' || $('fMi').value === '')) { showBad([$('fH').value === '' ? 'fH' : null, $('fMi').value === '' ? 'fMi' : null], t('ui.errTime')); return; }
+      try { Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch (e) { showBad(['fTz'], t('ui.errTz')); return; }
       var bad = Prof.check(np);
-      if (bad.length) { $('fErr').textContent = t('ui.errBirth'); return; }
+      if (bad.length) {
+        var ymd = bad.filter(function (x) { return x === 'y' || x === 'm' || x === 'd'; }), hm = bad.filter(function (x) { return x === 'h' || x === 'mi'; });
+        var ids = ymd.concat(hm).map(function (x) { return { y: 'fY', m: 'fM', d: 'fD', h: 'fH', mi: 'fMi' }[x]; });
+        if (ids.length) {
+          var msg = ymd.length === 1 ? t({ y: 'ui.errBirthY', m: 'ui.errBirthM', d: 'ui.errBirthD' }[ymd[0]]) : (ymd.length ? t('ui.errBirth') : t('ui.errTime'));
+          showBad(ids, msg);
+          return;
+        }
+        var geo = [];
+        if (bad.indexOf('lat') >= 0) geo.push('fLat');
+        if (bad.indexOf('lon') >= 0) geo.push('fLon');
+        if (bad.indexOf('tz') >= 0) geo.push('fTz');
+        if (geo.length) showBad(geo, t('ui.errBirth')); else $('fErr').textContent = t('ui.errBirth');
+        return;
+      }
       Prof.save(np);
       A.toast(t('ui.saved'));
-      A.go('#/');
+      A.go(back || '#/');
     });
     on($('delBtn'), 'click', function () {
       var btn = $('delBtn');
@@ -213,31 +263,67 @@
     });
   };
 
-  /* ── 履歴 ── */
+  /* ── 履歴 ──
+     ・上に「すべて」と、履歴にある占いごとの切り替え(0.5.8)。
+     ・各行に、問い(はじめの20字ほど)か総合点、ひとことメモの頭、期間が過ぎたものには「振り返る」の印を小さく添える。 */
+  var histFilter = 'all';
+  function clip(s, n) {
+    var a = Array.from ? Array.from(String(s)) : String(s).split('');
+    return a.length > n ? a.slice(0, n).join('') + '…' : a.join('');
+  }
+  function kindName(kind) { return kind === 'combo' ? t('ui.m_combo') : A.methodName(kind); }
   A.views.history = function (main) {
-    var list = H.list();
-    var body = A.privacyNote('top');
-    if (!list.length) body += '<p class="center note">' + esc(t('ui.historyEmpty')) + '</p>';
-    else {
-      body += '<ul class="hlist">';
-      list.forEach(function (x) {
-        var r = x.result || {};
-        var who = r.input && r.input.profile ? (r.input.profile.label || '') : '';
-        var hname = x.kind === 'combo' ? t('ui.m_combo') + '  ' + t('ui.c_' + (r.mode || 'custom')) : A.methodName(x.kind);
-        body += '<li><a href="#/r/' + esc(x.id) + '"><span class="h-emb">' + O.emblem(x.kind) + '</span><span class="h-txt"><span class="h-name">' + esc(hname) + (who ? '  ' + esc(who) : '') + '</span>' +
-          '<span class="h-sub">' + esc(A.fmtDateTime(x.at, Period.defaultTz())) + (r.period ? '  ' + esc(t('ui.period_' + r.period.kind)) : '') + '</span></span></a>' +
-          '<button type="button" class="h-del" data-id="' + esc(x.id) + '" aria-label="' + esc(t('ui.deleteOne')) + '">×</button></li>';
+    histFilter = 'all';   // 開き直したときは、いつも「すべて」から
+    function draw() {
+      var all = H.list(), now = Date.now(), tz = Period.defaultTz();
+      var kinds = [], seen = {};
+      all.forEach(function (x) { if (!seen[x.kind]) { seen[x.kind] = true; kinds.push(x.kind); } });
+      if (histFilter !== 'all' && !seen[histFilter]) histFilter = 'all';
+      var list = histFilter === 'all' ? all : all.filter(function (x) { return x.kind === histFilter; });
+      var body = A.privacyNote('top');
+      if (!all.length) body += '<p class="center note">' + esc(t('ui.historyEmpty')) + '</p>';
+      else {
+        body += '<p class="center"><a class="btn sub" href="#/review">' + esc(t('ui.reviewOpen')) + '</a></p>';
+        if (kinds.length > 1) {
+          body += '<div class="chips h-filter" role="group" aria-label="' + esc(t('ui.filterLabel')) + '">' +
+            '<button type="button" class="chip' + (histFilter === 'all' ? ' on' : '') + '" data-k="all" aria-pressed="' + (histFilter === 'all' ? 'true' : 'false') + '">' + esc(t('ui.filterAll')) + '</button>';
+          kinds.forEach(function (k) {
+            body += '<button type="button" class="chip' + (histFilter === k ? ' on' : '') + '" data-k="' + esc(k) + '" aria-pressed="' + (histFilter === k ? 'true' : 'false') + '">' + esc(kindName(k)) + '</button>';
+          });
+          body += '</div>';
+        }
+        body += '<ul class="hlist">';
+        list.forEach(function (x) {
+          var r = x.result || {};
+          var who = r.input && r.input.profile ? (r.input.profile.label || '') : '';
+          var hname = x.kind === 'combo' ? t('ui.m_combo') + '  ' + t('ui.c_' + (r.mode || 'custom')) : A.methodName(x.kind);
+          var q = H.questionText(x), sc = H.scoreOf(x), memo = H.memoOf(x), rv = H.reviewOf(x);
+          var due = H.reviewDue(x, now);
+          var small = q ? '<span class="h-small h-q">' + esc(t('ui.hQuestion', { q: clip(q, 20) })) + '</span>' : (sc != null ? '<span class="h-small h-sc">' + esc(t('ui.hScore', { n: I.formatNumber(sc) })) + '</span>' : '');
+          var mark = '';
+          if (rv && rv.v !== 'unknown') mark = '<span class="h-rv done">' + esc(t('ui.rvDone', { v: t('ui.rv' + rv.v.charAt(0).toUpperCase() + rv.v.slice(1)) })) + '</span>';
+          else if (due) mark = '<span class="h-rv due">' + esc(t(rv ? 'ui.rvAgain' : 'ui.rvMark')) + '</span>';
+          body += '<li><a href="#/r/' + esc(x.id) + (due ? '/rv' : '') + '"><span class="h-emb">' + O.emblem(x.kind) + '</span><span class="h-txt"><span class="h-name">' + esc(hname) + (who ? '  ' + esc(who) : '') + '</span>' +
+            '<span class="h-sub">' + esc(A.fmtDateTime(x.at, tz)) + (r.period ? '  ' + esc(t('ui.period_' + r.period.kind)) : '') + '</span>' + small +
+            (memo ? '<span class="h-small h-memo">' + esc(t('ui.hMemo', { m: clip(memo.replace(/\s+/g, ' '), 20) })) + '</span>' : '') + mark + '</span></a>' +
+            '<button type="button" class="h-del" data-id="' + esc(x.id) + '" aria-label="' + esc(t('ui.deleteOne')) + '">×</button></li>';
+        });
+        body += '</ul>';
+      }
+      main.innerHTML = panel('history', t('ui.historyHeading'), body);
+      A.frameAll(main);
+      A.all(main, '.h-filter .chip').forEach(function (b) {
+        on(b, 'click', function () { histFilter = b.getAttribute('data-k'); draw(); });
       });
-      body += '</ul>';
+      A.all(main, '.h-del').forEach(function (b) {
+        on(b, 'click', function () {
+          if (!b.getAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = t('ui.deleteOneSure'); b.className = 'h-del sure'; return; }
+          H.remove(b.getAttribute('data-id'));
+          draw();
+        });
+      });
     }
-    main.innerHTML = panel('history', t('ui.historyHeading'), body);
-    A.all(main, '.h-del').forEach(function (b) {
-      on(b, 'click', function () {
-        if (!b.getAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = t('ui.deleteOneSure'); b.className = 'h-del sure'; return; }
-        H.remove(b.getAttribute('data-id'));
-        A.route();
-      });
-    });
+    draw();
   };
 
   /* ── 設定 ── */
@@ -261,6 +347,7 @@
     var body =
       '<div class="field"><span class="flabel">' + esc(t('ui.sLang')) + '</span>' + opts('lang', langs) + '<p class="note">' + esc(t('ui.sLangNote')) + '</p></div>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.sLength')) + '</span>' + opts('length', [{ v: 'brief', label: t('ui.lenBrief') }, { v: 'points', label: t('ui.lenPoints') }, { v: 'full', label: t('ui.lenFull') }]) + '</div>' +
+      '<div class="field"><span class="flabel">' + esc(t('ui.sTextSize')) + '</span>' + opts('textSize', [{ v: 'normal', label: t('ui.textNormal') }, { v: 'large', label: t('ui.textLarge') }, { v: 'xlarge', label: t('ui.textXLarge') }]) + '</div>' +
       '<h3 class="sub-h">' + esc(t('ui.sSound')) + '</h3>' +
       vol('musicVol', 'sMusicVol', t('ui.sMusic')) + vol('sfxVol', 'sSfxVol', t('ui.sSfx')) + '<p class="note">' + esc(t('ui.sSoundNote')) + '</p>' +
       '<h3 class="sub-h">' + esc(t('ui.m_tarot')) + '</h3>' +
@@ -273,10 +360,13 @@
       '<h3 class="sub-h">' + esc(t('ui.m_seimei')) + '</h3>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.sKyuji')) + '</span>' + opts('kyuji', [{ v: false, label: t('ui.kyujiNew') }, { v: true, label: t('ui.kyujiOld') }]) + '</div>';
     var data = '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(t('ui.privacyShort')) + '</p><p>' + esc(t('ui.privacyWeb')) + '</p></div>' +
+      '<div class="field"><span class="flabel">' + esc(t('ui.sOffline')) + '</span><p class="offline-state' + (A.offlineState() === 'ready' ? ' ready' : '') + '" id="offlineState" role="status">' + esc(A.offlineText()) + '</p></div>' +
+      (A.backupHtml ? A.backupHtml() : '') +
       '<button class="btn danger" id="clearBtn" type="button">' + esc(t('ui.clearAll')) + '</button><p class="note center" id="clearNote">' + esc(t('ui.clearAllNote')) + '</p>';
     main.innerHTML = panel('settings', t('ui.settingsHeading'), body) +
       panel('data', t('ui.dataHeading'), data) +
       '<p class="center"><button class="link-btn" id="guideBtn" type="button">' + esc(t('ui.guideAgain')) + '</button></p>';
+    if (A.backupMount) A.backupMount(main);
     A.all(main, '.chips[data-key]').forEach(function (box) {
       on(box, 'click', function (e) {
         var c = e.target; if (!c || !c.classList || !c.classList.contains('chip') || c.disabled) return;
@@ -284,6 +374,7 @@
         Store.setSetting(key, v);
         A.all(box, '.chip').forEach(function (x) { x.classList.remove('on'); });
         c.classList.add('on');
+        if (key === 'textSize') A.applyTextSize(v);
         if (key === 'lang' && v !== I.lang()) A.start();
         else A.toast(t('ui.saved'));
       });

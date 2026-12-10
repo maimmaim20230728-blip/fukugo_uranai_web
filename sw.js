@@ -1,8 +1,9 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
-   ・アプリのファイル 169 個(16.76 MB)を端末に置き、2回目からは通信なしで動く。
-   ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。 */
+   ・アプリのファイル 172 個(16.95 MB)を端末に置き、2回目からは通信なしで動く。
+   ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。
+   ・新しい版は、準備ができても使っている途中では入れかえない(待機のまま)。入れかわるのは、開き直したときか、画面の「いま開き直す」を押したとき(画面が 'skipWaiting' を送る)。 */
 'use strict';
-var CACHE = 'fukugo-0.5.6-0d2c548844';
+var CACHE = 'fukugo-0.6.0-6398e22b3a';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
@@ -91,6 +92,7 @@ var FILES = ["./",
   "assets/tarot/wands14.webp",
   "assets/ui/card_back.svg",
   "core/astro.js",
+  "core/backup.js",
   "core/combo.js",
   "core/deltat.js",
   "core/files.js",
@@ -155,6 +157,7 @@ var FILES = ["./",
   "manifest.webmanifest",
   "ui/app.js",
   "ui/ask.js",
+  "ui/backup.js",
   "ui/combo.js",
   "ui/draw_astrology.js",
   "ui/draw_blood.js",
@@ -169,12 +172,19 @@ var FILES = ["./",
   "ui/licenses.js",
   "ui/ornaments.js",
   "ui/result.js",
+  "ui/review.js",
   "ui/sky.js",
   "ui/sound.js",
   "ui/views.js",
   "vendor/astronomy.browser.min.js"];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));   // すぐには切りかえない(使っている途中で入れかえない)
+});
+self.addEventListener('message', function (e) {
+  var d = e.data;
+  if (!d) return;
+  if (d.type === 'skipWaiting') self.skipWaiting();                                                 // 画面の「いま開き直す」
+  else if (d.type === 'version' && e.source) e.source.postMessage({ type: 'version', cache: CACHE }); // 試験と確認用
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {

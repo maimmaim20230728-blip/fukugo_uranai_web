@@ -1,6 +1,7 @@
 /* そよぎ式・複合占い 六曜の絵(FukugoDraw.rokuyo)
    ・vis 'calendar': 日付と六曜の一覧。半日〜今日は大きなカード、週〜2か月は月ごとのカレンダー、
      3か月以上は月ごとに「大安・先勝・友引…の日」の一覧。
+   ・暦の言い伝え(十二直・一粒万倍日・天赦日・不成就日・巳の日・己巳の日)も、カード・カレンダーのマス・月ごとの一覧に添える。
    ・vis 'unused': 長い期間では六曜を使わない、という一言。
    ・文は ctx.t で引くだけ。HTML に入れる文字は ctx.esc を通す。style 属性は使わない(CSP)。クラスは css/m_rokuyo.css。
    ・古い WebView(Chrome 51 程度)でも動くように、var と function だけで書く。 */
@@ -13,6 +14,32 @@
   /* 一覧の行の順(よいとされる日から) */
   var ROW_ORDER = [0, 2, 3, 4, 1, 5];
 
+  /* 暦の言い伝えの印。順番は 天赦日・一粒万倍日・己巳の日(巳の日)・不成就日。tc の日は mi も 1 なので、巳の日は tc でないときだけ */
+  var FLAGS = [['ts', 'tensha'], ['ic', 'ichi'], ['tc', 'tsuchi'], ['mi', 'mi'], ['fj', 'fujo']];
+  function flagsOf(d) {
+    var out = [], i;
+    for (i = 0; i < FLAGS.length; i++) {
+      if (!d[FLAGS[i][0]]) continue;
+      if (FLAGS[i][1] === 'mi' && d.tc) continue;
+      out.push(FLAGS[i][1]);
+    }
+    return out;
+  }
+  function tagsHtml(d, T) {
+    var f = flagsOf(d), s = '', i;
+    if (!f.length) return '';
+    for (i = 0; i < f.length; i++) s += '<span class="ry-tag ry-tag-' + f[i] + '">' + T.esc(T.t('rokuyo.lab.tag_' + f[i])) + '</span>';
+    return '<div class="ry-card-tags">' + s + '</div>';
+  }
+  function marksHtml(d, T) {
+    var f = flagsOf(d), s = '', i;
+    for (i = 0; i < f.length; i++) s += '<span class="ry-mk ry-mk-' + f[i] + '">' + T.esc(T.t('rokuyo.lab.mk_' + f[i])) + '</span>';
+    return s;
+  }
+
+  /* 十二直の番号(0〜11)。0.5.x で占った結果には無いので、数でないときは行・印を出さない */
+  function hasJu(d) { return typeof d.ju === 'number' && isFinite(d.ju) && d.ju >= 0 && d.ju <= 11 && d.ju % 1 === 0; }
+
   function cls(idx) { return 'ry-r' + idx + (idx === 0 ? ' ry-good' : ''); }
 
   function cards(days, T) {
@@ -24,6 +51,8 @@
         '<div class="ry-card-name">' + T.esc(T.t('rokuyo.lab.name_' + d.idx)) + '</div>' +
         '<div class="ry-card-read">' + T.esc(T.t('rokuyo.lab.reading_' + d.idx)) + '</div>' +
         '<div class="ry-card-lunar">' + T.esc(T.t(d.leap ? 'rokuyo.lab.lunarLeap' : 'rokuyo.lab.lunar', { m: d.lm, d: d.ld })) + '</div>' +
+        (hasJu(d) ? '<div class="ry-card-ju"><span class="ry-ju-l">' + T.esc(T.t('rokuyo.lab.juLabel')) + '</span><span class="ry-ju-n">' + T.esc(T.t('rokuyo.lab.ju_' + d.ju)) + '</span></div>' : '') +
+        tagsHtml(d, T) +
         '</div>';
     }
     return s + '</div>';
@@ -50,7 +79,8 @@
       for (j = 0; j < mo.days[0].wd; j++) s += '<div class="ry-cell ry-blank"></div>';
       for (j = 0; j < mo.days.length; j++) {
         var d = mo.days[j];
-        s += '<div class="ry-cell ' + cls(d.idx) + '"><span class="ry-d">' + T.esc(d.d) + '</span><span class="ry-n">' + T.esc(T.t('rokuyo.lab.name_' + d.idx)) + '</span></div>';
+        s += '<div class="ry-cell ' + cls(d.idx) + '"><span class="ry-d">' + T.esc(d.d) + '</span><span class="ry-n">' + T.esc(T.t('rokuyo.lab.name_' + d.idx)) + '</span>' +
+          (hasJu(d) ? '<span class="ry-j">' + T.esc(T.t('rokuyo.lab.ju_' + d.ju)) + '</span>' : '') + '<span class="ry-ms">' + marksHtml(d, T) + '</span></div>';
       }
       s += '</div></div>';
     }
@@ -70,9 +100,25 @@
         else s += '<span class="ry-none">' + T.esc(T.t('rokuyo.lab.none')) + '</span>';
         s += '</span><span class="ry-row-n">' + T.esc(T.t('rokuyo.lab.countN', { n: ds.length })) + '</span></li>';
       }
-      s += '</ul></div>';
+      s += '</ul>' + klist(mo, T) + '</div>';
     }
     return s;
+  }
+
+  /* 月ごとの、暦の言い伝えの日の一覧(一粒万倍日・天赦日・不成就日・巳の日)。巳の日のうち己巳の日は印を付ける */
+  var KROWS = [['tensha', 'ts'], ['ichi', 'ic'], ['mi', 'mi'], ['fujo', 'fj']];
+  function klist(mo, T) {
+    var s = '<ul class="ry-list ry-klist">', r, j;
+    for (r = 0; r < KROWS.length; r++) {
+      var ds = [];
+      for (j = 0; j < mo.days.length; j++) if (mo.days[j][KROWS[r][1]]) ds.push(mo.days[j]);
+      s += '<li class="ry-krow ry-k-' + KROWS[r][0] + '"><span class="ry-row-name ry-kname">' + T.esc(T.t('rokuyo.lab.tag_' + KROWS[r][0])) + '</span><span class="ry-row-days">';
+      if (ds.length) {
+        for (j = 0; j < ds.length; j++) s += '<span class="ry-dn ry-kd">' + T.esc(ds[j].d) + (ds[j].tc && KROWS[r][0] === 'mi' ? '<span class="ry-tc">' + T.esc(T.t('rokuyo.lab.mk_tsuchi')) + '</span>' : '') + '</span>';
+      } else s += '<span class="ry-none">' + T.esc(T.t('rokuyo.lab.none')) + '</span>';
+      s += '</span><span class="ry-row-n">' + T.esc(T.t('rokuyo.lab.countN', { n: ds.length })) + '</span></li>';
+    }
+    return s + '</ul>';
   }
 
   function html(vis, result, ctx) {
