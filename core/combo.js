@@ -32,7 +32,7 @@
   var ORDER = ['custom', 'week', 'today', 'aisho', 'mayoi', 'namae', 'yume'];
   /* 「自分で選ぶ」の占い方(時の運を読める占い方)。タロットは並べ方を選ぶ */
   var CUSTOM_MODE = { astrology: 'transit', shichu: 'un', sukuyo: 'days', rokuyo: 'days', tarot: 'three', iching: 'ask', seimei: 'name', blood: 'type', dream: 'words' };
-  var SPREADS = ['one', 'three', 'celtic', 'horoscope'];
+  var SPREADS = ['one', 'three', 'soyogi5', 'celtic', 'horoscope'];   // 「自分で選ぶ」のタロットの並べ方(そよぎ式5枚引きは 0.5.5 から)
   /* 占いの役(docs/stage2_spec.md 2章) */
   function roleOf(id, mode) {
     if (id === 'dream' || (id === 'tarot' && mode === 'choice')) return 'answer';
