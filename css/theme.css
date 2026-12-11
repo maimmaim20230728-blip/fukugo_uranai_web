@@ -42,6 +42,13 @@ html:lang(ru) {
   --serif: "PT Serif", "Noto Serif", Georgia, "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
+/* ベンガル語: ベンガル文字の書体を先にする。字の上のマトラ(横線)は字と字をつないで1語にするので、ヒンディー語と同じく字の間をあけない。
+   漢字(命式の表の干支・宿曜の輪)はベンガル文字の書体に無いので、後ろの日本語の書体で出す。書体のファイルは持たず、端末にある書体を使う */
+html:lang(bn) {
+  --serif: "Noto Serif Bengali", "Kohinoor Bangla", "Nirmala UI", "Vrinda", "Shonar Bangla", "Noto Serif", Georgia, "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --sans: system-ui, -apple-system, "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Vrinda", "Shonar Bangla", "Noto Sans", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+html:lang(bn) body, html:lang(bn) body * { letter-spacing: 0 !important; }
 html[data-ts="large"] { font-size: 125%; }
 html[data-ts="xlarge"] { font-size: 150%; }
 body {
