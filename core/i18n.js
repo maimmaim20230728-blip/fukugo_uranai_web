@@ -26,12 +26,12 @@
   ];
   var CODES = LANGS.map(function (l) { return l.code; });
   /* ベンガル語の bn-IN は数をベンガル文字の数字(১২)で書くので、文の数字(0〜9)にそろえて -u-nu-latn を付ける(docs/translate_bn.md) */
-  var INTL_LOCALE = { ja: 'ja-JP', en: 'en', zh: 'zh-CN', hi: 'hi-IN', ru: 'ru-RU', bn: 'bn-IN-u-nu-latn', es:'es', mr: 'mr-IN', ta: 'ta-IN', fr: 'fr', pt: 'pt', th: 'th-TH' };
+  var INTL_LOCALE = { ja: 'ja-JP', en: 'en', zh: 'zh-CN', hi: 'hi-IN', ru: 'ru-RU', bn: 'bn-IN-u-nu-latn', es: 'es', mr: 'mr-IN', ta: 'ta-IN', fr: 'fr', pt: 'pt', th: 'th-TH' };
 
   /* ── 文がそろっていない言語の端末で開いた人への、はじめの案内(案18・0.5.6) ──
-     画面と占いの文は、いまは日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語だけ(app.js の READY)。そのほかの言語の端末には、画面を英語で出したうえで、使い方と「入れたものは端末の中だけ」と
-     「画面と占いの文は日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語だけ」の一言(langNow)を、その人の言語で出す。短い文だけを、この小さな表で持つ。
-     READY の言語(中国語・ヒンディー語・ロシア語・ベンガル語)の表は、その言語の画面の小さな箱で、相談先と「案内をもう一度」に使う(langNow は出さない)。
+     画面と占いの文は、いまは日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語だけ(app.js の READY)。そのほかの言語の端末には、画面を英語で出したうえで、使い方と「入れたものは端末の中だけ」と
+     「画面と占いの文は日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語だけ」の一言(langNow)を、その人の言語で出す。短い文だけを、この小さな表で持つ。
+     READY の言語(中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語)の表は、その言語の画面の小さな箱で、相談先と「案内をもう一度」に使う(langNow は出さない)。
      英語の端末(と、設定で英語を選んだ人)には、この案内は出さない(英語の画面のふつうの使い方を出す)。小さな箱で使う help・helpLabel・again は英語の分を使う。
      表にない言語(自信を持って書けていない言語)は英語に落とす。電話番号は書かない。
      文はすべて、やさしい言い方で、ダッシュ記号・びっくりやはてなの記号を使わない。 */
@@ -40,7 +40,7 @@
       title: 'Welcome to Soyogi Fukugo Uranai',
       usage: 'Choose a reading on the home screen, enter what it needs and press the button. The nine kinds of divination can be read one at a time or together. Results come in three lengths, and the score is only a rough guide to the flow of that period.',
       privacy: 'Your birth date, name, dreams and other entries are saved only on this device. They are never sent anywhere.',
-      langNow: 'For now, the screens and the text of the readings are in Japanese, English, Chinese, Hindi, Russian, and Bengali only, so they are shown here in English.',
+      langNow: 'For now, the screens and the text of the readings are in Japanese, English, Chinese, Hindi, Russian, Bengali, and Spanish only, so they are shown here in English.',
       help: 'If things feel heavy, you can look for a helpline in your own country.',
       helpLabel: 'Find a helpline (a list of services around the world)',
       ok: 'OK',
@@ -50,7 +50,7 @@
       title: '欢迎使用 Soyogi 复合占卜',
       usage: '在首页选择一种占卜，输入所需的内容，然后按下按钮。九种占卜可以单独看，也可以叠加起来看。结果有三种篇幅，分数只是这段时间走势的大致参考。',
       privacy: '你输入的出生日期、姓名、梦的内容等，只保存在这台设备里，不会被发送到任何地方。',
-      langNow: '目前，画面和占卜的文字只有日语、英语、中文、印地语、俄语和孟加拉语，所以这里以英语显示。',
+      langNow: '目前，画面和占卜的文字只有日语、英语、中文、印地语、俄语、孟加拉语和西班牙语，所以这里以英语显示。',
       help: '如果觉得难受，可以在这里查找你所在国家的求助热线。',
       helpLabel: '查找求助热线（世界各地的服务列表）',
       ok: '好的',
@@ -60,7 +60,7 @@
       title: 'Soyogi Fukugo Uranai में आपका स्वागत है',
       usage: 'होम स्क्रीन पर कोई भविष्यफल चुनें, ज़रूरी जानकारी भरें और बटन दबाएँ। नौ तरह के भविष्यफल एक-एक करके भी देखे जा सकते हैं और मिलाकर भी। नतीजे तीन लंबाइयों में मिलते हैं, और अंक केवल उस अवधि के रुझान का मोटा अंदाज़ा हैं।',
       privacy: 'आपकी जन्म तिथि, नाम, सपनों की बातें और बाकी जानकारी केवल इसी डिवाइस में सेव रहती है। यह कहीं भी नहीं भेजी जाती।',
-      langNow: 'फ़िलहाल स्क्रीन और भविष्यफल का पाठ केवल जापानी, अंग्रेज़ी, चीनी, हिन्दी, रूसी और बांग्ला में है, इसलिए यहाँ अंग्रेज़ी में दिखाया जाता है।',
+      langNow: 'फ़िलहाल स्क्रीन और भविष्यफल का पाठ केवल जापानी, अंग्रेज़ी, चीनी, हिन्दी, रूसी, बांग्ला और स्पेनिश में है, इसलिए यहाँ अंग्रेज़ी में दिखाया जाता है।',
       help: 'अगर मन भारी हो, तो यहाँ अपने देश की हेल्पलाइन ढूँढी जा सकती है।',
       helpLabel: 'हेल्पलाइन ढूँढें (दुनिया भर की सेवाओं की सूची)',
       ok: 'ठीक है',
@@ -70,7 +70,7 @@
       title: 'Добро пожаловать в Soyogi Fukugo Uranai',
       usage: 'На главном экране выберите гадание, введите нужные данные и нажмите кнопку. Девять видов гаданий можно смотреть по отдельности или вместе. Результат доступен в трёх объёмах, а баллы лишь примерно показывают ход периода.',
       privacy: 'Дата рождения, имя, содержание снов и другие введённые данные хранятся только на этом устройстве. Они никуда не отправляются.',
-      langNow: 'Пока экраны и тексты гаданий есть только на японском, английском, китайском, хинди, русском и бенгальском, поэтому здесь они показаны на английском.',
+      langNow: 'Пока экраны и тексты гаданий есть только на японском, английском, китайском, хинди, русском, бенгальском и испанском, поэтому здесь они показаны на английском.',
       help: 'Если вам тяжело, здесь можно найти телефон доверия в вашей стране.',
       helpLabel: 'Найти линию помощи (список служб по всему миру)',
       ok: 'Понятно',
@@ -80,18 +80,18 @@
       title: 'Soyogi Fukugo Uranai অ্যাপে স্বাগতম',
       usage: 'শুরুর স্ক্রিনে একটি ভাগ্যগণনা বেছে নিন, দরকারি তথ্য দিন, তারপর বোতাম চাপুন। নয় রকম ভাগ্যগণনা এক এক করেও দেখা যায়, মিলিয়েও দেখা যায়। ফলাফল তিনটি দৈর্ঘ্যে পড়া যায়, আর নম্বর শুধু সেই সময়কালের ঝোঁকের একটা মোটামুটি আন্দাজ।',
       privacy: 'জন্মতারিখ, নাম, স্বপ্নের কথা এবং অন্যান্য তথ্য শুধু এই ডিভাইসের ভেতরেই জমা থাকে। কোথাও পাঠানো হয় না।',
-      langNow: 'এখন স্ক্রিন আর ভাগ্যগণনার লেখা শুধু জাপানি, ইংরেজি, চীনা, হিন্দি, রুশ ও বাংলা ভাষায় আছে, তাই এখানে ইংরেজিতে দেখানো হচ্ছে।',
+      langNow: 'এখন স্ক্রিন আর ভাগ্যগণনার লেখা শুধু জাপানি, ইংরেজি, চীনা, হিন্দি, রুশ, বাংলা ও স্প্যানিশ ভাষায় আছে, তাই এখানে ইংরেজিতে দেখানো হচ্ছে।',
       help: 'মন ভারী লাগলে এখানে নিজের দেশের হেল্পলাইন খুঁজে নিতে পারেন।',
       helpLabel: 'হেল্পলাইন খুঁজুন (বিশ্বজুড়ে সেবার তালিকা)',
       ok: 'ঠিক আছে',
       again: 'পরিচিতি আবার দেখুন'
     },
     es: {
-      title: 'Te damos la bienvenida a Soyogi Fukugo Uranai',
-      usage: 'En la pantalla de inicio elige una lectura, escribe lo que necesita y pulsa el botón. Las nueve clases de adivinación se pueden leer por separado o combinadas. Los resultados tienen tres longitudes, y la puntuación es solo una guía aproximada del ritmo de ese periodo.',
-      privacy: 'Tu fecha de nacimiento, tu nombre, tus sueños y lo demás que escribas se guardan solo en este dispositivo. No se envían a ningún lugar.',
-      langNow: 'Por ahora, las pantallas y los textos de las lecturas están solo en japonés, inglés, chino, hindi, ruso y bengalí, así que aquí se muestran en inglés.',
-      help: 'Si estás pasando un momento difícil, aquí puedes buscar una línea de ayuda de tu país.',
+      title: 'Le damos la bienvenida a Soyogi Fukugo Uranai',
+      usage: 'En la pantalla de inicio elija una lectura, escriba lo que necesita y pulse el botón. Las nueve lecturas se pueden ver por separado o combinadas. Los resultados tienen tres longitudes, y la puntuación es solo una idea aproximada de la tendencia de ese periodo.',
+      privacy: 'Su fecha de nacimiento, su nombre, sus sueños y lo demás que escriba se guardan solo en este dispositivo. No se envían a ningún lugar.',
+      langNow: 'Por ahora, las pantallas y los textos de las lecturas están solo en japonés, inglés, chino, hindi, ruso, bengalí y español, así que aquí se muestran en inglés.',
+      help: 'Si está pasando por un momento difícil, aquí puede buscar una línea de ayuda de su país.',
       helpLabel: 'Buscar una línea de ayuda (lista de servicios de todo el mundo)',
       ok: 'Entendido',
       again: 'Ver la introducción otra vez'
@@ -100,7 +100,7 @@
       title: 'Bienvenue dans Soyogi Fukugo Uranai',
       usage: "Sur l'écran d'accueil, choisissez une lecture, saisissez ce qu'il faut et appuyez sur le bouton. Les neuf sortes de divination se lisent séparément ou ensemble. Les résultats existent en trois longueurs, et le score n'est qu'une indication approximative de la tendance de la période.",
       privacy: "Votre date de naissance, votre nom, vos rêves et les autres informations saisies sont conservés uniquement sur cet appareil. Elles ne sont envoyées nulle part.",
-      langNow: "Pour le moment, les écrans et les textes des lectures sont uniquement en japonais, en anglais, en chinois, en hindi, en russe et en bengali, ils s'affichent donc ici en anglais.",
+      langNow: "Pour le moment, les écrans et les textes des lectures sont uniquement en japonais, en anglais, en chinois, en hindi, en russe, en bengali et en espagnol, ils s'affichent donc ici en anglais.",
       help: "Si vous traversez un moment difficile, vous pouvez chercher ici une ligne d'écoute de votre pays.",
       helpLabel: "Trouver une ligne d'écoute (liste de services dans le monde)",
       ok: 'Compris',
@@ -110,7 +110,7 @@
       title: 'Este é o Soyogi Fukugo Uranai',
       usage: 'Na tela inicial, escolha uma leitura, preencha o que ela pede e toque no botão. As nove formas de adivinhação podem ser lidas separadas ou combinadas. Os resultados têm três tamanhos, e a pontuação é só uma indicação aproximada do ritmo do período.',
       privacy: 'Sua data de nascimento, seu nome, seus sonhos e o que mais você digitar ficam guardados somente neste aparelho. Nada é enviado para lugar nenhum.',
-      langNow: 'Por enquanto, as telas e os textos das leituras estão somente em japonês, inglês, chinês, híndi, russo e bengali, por isso aparecem aqui em inglês.',
+      langNow: 'Por enquanto, as telas e os textos das leituras estão somente em japonês, inglês, chinês, híndi, russo, bengali e espanhol, por isso aparecem aqui em inglês.',
       help: 'Se você está passando por um momento difícil, pode procurar aqui uma linha de apoio do seu país.',
       helpLabel: 'Procurar uma linha de apoio (lista de serviços do mundo todo)',
       ok: 'Entendi',
@@ -120,7 +120,7 @@
       title: 'ยินดีต้อนรับสู่ Soyogi Fukugo Uranai',
       usage: 'เลือกคำทำนายจากหน้าแรก กรอกข้อมูลที่ต้องใช้ แล้วกดปุ่ม คำทำนายทั้งเก้าแบบอ่านแยกกันหรืออ่านรวมกันก็ได้ ผลลัพธ์มีสามความยาว และคะแนนเป็นเพียงแนวทางคร่าว ๆ ของช่วงเวลานั้น',
       privacy: 'วันเกิด ชื่อ เรื่องความฝัน และข้อมูลอื่นที่กรอก จะเก็บไว้ในอุปกรณ์เครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ไหน',
-      langNow: 'ตอนนี้หน้าจอและข้อความคำทำนายมีเฉพาะภาษาญี่ปุ่น ภาษาอังกฤษ ภาษาจีน ภาษาฮินดี ภาษารัสเซีย และภาษาเบงกาลี จึงแสดงเป็นภาษาอังกฤษ',
+      langNow: 'ตอนนี้หน้าจอและข้อความคำทำนายมีเฉพาะภาษาญี่ปุ่น ภาษาอังกฤษ ภาษาจีน ภาษาฮินดี ภาษารัสเซีย ภาษาเบงกาลี และภาษาสเปน จึงแสดงเป็นภาษาอังกฤษ',
       help: 'หากรู้สึกหนักใจ คุณสามารถค้นหาสายด่วนช่วยเหลือของประเทศคุณได้ที่นี่',
       helpLabel: 'ค้นหาสายด่วนช่วยเหลือ (รายชื่อบริการทั่วโลก)',
       ok: 'เข้าใจแล้ว',

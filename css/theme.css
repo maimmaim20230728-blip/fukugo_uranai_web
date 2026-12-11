@@ -49,6 +49,12 @@ html:lang(bn) {
   --sans: system-ui, -apple-system, "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Vrinda", "Shonar Bangla", "Noto Sans", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
 html:lang(bn) body, html:lang(bn) body * { letter-spacing: 0 !important; }
+/* スペイン語: ラテン文字(á・é・í・ó・ú・ñ・¿・¡)をふつうの幅で持つ書体を先にする。日本語の書体を先に並べると、ラテン文字が日本語向けの幅や形で描かれることがある。
+   漢字(命式の表の干支・宿曜の輪)は後ろの日本語の書体で出す。書体のファイルは持たず、端末にある書体を使う */
+html:lang(es) {
+  --serif: "Noto Serif", Georgia, "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
 html[data-ts="large"] { font-size: 125%; }
 html[data-ts="xlarge"] { font-size: 150%; }
 body {

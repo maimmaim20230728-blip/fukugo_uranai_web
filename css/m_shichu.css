@@ -55,21 +55,23 @@
 .sc-gzn { margin-left: 4px; font-family: var(--sans); font-size: 0.6875rem; letter-spacing: 0; color: var(--text-dim); }
 .sc-step .sc-gzn { margin: 0 10px 0 0; }
 .sc-fcell .sc-gzn { display: block; margin: 0; font-size: 0.5625rem; line-height: 1.2; }
-html[lang="en"] .sc-tbl .sc-el, html:lang(hi) .sc-tbl .sc-el, html:lang(ru) .sc-tbl .sc-el, html:lang(bn) .sc-tbl .sc-el { font-size: 0.625rem; line-height: 1.2; overflow-wrap: break-word; word-wrap: break-word; }
-/* 英語(html[lang="en"])とヒンディー語(html:lang(hi)・0.9.0 で मार्गदर्शक が折れていた)とロシア語(html:lang(ru)・0.10.0)とベンガル語(html:lang(bn)・0.11.0)だけ: 命式の表は幅320で1列が47pxしかなく、Month・Companion・Mokuyoku などが語の途中で折れていた。
+html[lang="en"] .sc-tbl .sc-el, html:lang(hi) .sc-tbl .sc-el, html:lang(ru) .sc-tbl .sc-el, html:lang(bn) .sc-tbl .sc-el, html:lang(es) .sc-tbl .sc-el { font-size: 0.625rem; line-height: 1.2; overflow-wrap: break-word; word-wrap: break-word; }
+/* 英語(html[lang="en"])とヒンディー語(html:lang(hi)・0.9.0 で मार्गदर्शक が折れていた)とロシア語(html:lang(ru)・0.10.0)とベンガル語(html:lang(bn)・0.11.0)とスペイン語(html:lang(es))だけ: 命式の表は幅320で1列が47pxしかなく、Month・Companion・Mokuyoku などが語の途中で折れていた。
    字の間をつめて文字を小さくし、語は途中で折らない(列に収まる大きさにする)。日本語の見た目は変えない */
-html[lang="en"] .sc-tbl, html:lang(hi) .sc-tbl, html:lang(ru) .sc-tbl, html:lang(bn) .sc-tbl { overflow-wrap: normal; word-wrap: normal; }
+html[lang="en"] .sc-tbl, html:lang(hi) .sc-tbl, html:lang(ru) .sc-tbl, html:lang(bn) .sc-tbl, html:lang(es) .sc-tbl { overflow-wrap: normal; word-wrap: normal; }
 /* ロシア語(0.10.0): 升に入りきらない長い語(отношений・взращивание など)は、文に入れたやわらかいハイフン(U+00AD)の所で折る。
    折れ目の記号を書体に任せると日本語の書体の全角の「‐」で描かれてすきまが空くので、ふつうの「-」にする */
 html:lang(ru) .sc-tbl { -webkit-hyphenate-character: "-"; hyphenate-character: "-"; }
 /* ベンガル語(0.11.0): 升に入りきらない長い語は、文に入れたやわらかいハイフン(U+00AD。字のまとまりの途中には入れない)の所で折る。折れ目の記号はふつうの「-」 */
 html:lang(bn) .sc-tbl { -webkit-hyphenate-character: "-"; hyphenate-character: "-"; }
-html[lang="en"] .sc-tbl .sc-col, html:lang(hi) .sc-tbl .sc-col, html:lang(ru) .sc-tbl .sc-col, html:lang(bn) .sc-tbl .sc-col { font-size: 0.6875rem; letter-spacing: 0; }
-html[lang="en"] .sc-tbl .sc-row, html:lang(hi) .sc-tbl .sc-row, html:lang(ru) .sc-tbl .sc-row, html:lang(bn) .sc-tbl .sc-row { width: 16%; font-size: 0.5625rem; padding-right: 2px; }
-html[lang="en"] .sc-tbl .sc-corner, html:lang(hi) .sc-tbl .sc-corner, html:lang(ru) .sc-tbl .sc-corner, html:lang(bn) .sc-tbl .sc-corner { width: 16%; }
-html[lang="en"] .sc-tbl .sc-cell, html:lang(hi) .sc-tbl .sc-cell, html:lang(ru) .sc-tbl .sc-cell, html:lang(bn) .sc-tbl .sc-cell { font-size: 0.5625rem; padding-left: 1px; padding-right: 1px; }
-html[lang="en"] .sc-tbl .sc-big, html:lang(hi) .sc-tbl .sc-big, html:lang(ru) .sc-tbl .sc-big, html:lang(bn) .sc-tbl .sc-big { font-size: 1.75rem; }
-html[lang="en"] .sc-tbl .sc-role, html:lang(hi) .sc-tbl .sc-role, html:lang(ru) .sc-tbl .sc-role, html:lang(bn) .sc-tbl .sc-role { font-size: 0.5rem; }
+/* スペイン語: 升に入りきらない長い語は、文に入れたやわらかいハイフン(U+00AD)の所で折る。折れ目の記号はふつうの「-」 */
+html:lang(es) .sc-tbl { -webkit-hyphenate-character: "-"; hyphenate-character: "-"; }
+html[lang="en"] .sc-tbl .sc-col, html:lang(hi) .sc-tbl .sc-col, html:lang(ru) .sc-tbl .sc-col, html:lang(bn) .sc-tbl .sc-col, html:lang(es) .sc-tbl .sc-col { font-size: 0.6875rem; letter-spacing: 0; }
+html[lang="en"] .sc-tbl .sc-row, html:lang(hi) .sc-tbl .sc-row, html:lang(ru) .sc-tbl .sc-row, html:lang(bn) .sc-tbl .sc-row, html:lang(es) .sc-tbl .sc-row { width: 16%; font-size: 0.5625rem; padding-right: 2px; }
+html[lang="en"] .sc-tbl .sc-corner, html:lang(hi) .sc-tbl .sc-corner, html:lang(ru) .sc-tbl .sc-corner, html:lang(bn) .sc-tbl .sc-corner, html:lang(es) .sc-tbl .sc-corner { width: 16%; }
+html[lang="en"] .sc-tbl .sc-cell, html:lang(hi) .sc-tbl .sc-cell, html:lang(ru) .sc-tbl .sc-cell, html:lang(bn) .sc-tbl .sc-cell, html:lang(es) .sc-tbl .sc-cell { font-size: 0.5625rem; padding-left: 1px; padding-right: 1px; }
+html[lang="en"] .sc-tbl .sc-big, html:lang(hi) .sc-tbl .sc-big, html:lang(ru) .sc-tbl .sc-big, html:lang(bn) .sc-tbl .sc-big, html:lang(es) .sc-tbl .sc-big { font-size: 1.75rem; }
+html[lang="en"] .sc-tbl .sc-role, html:lang(hi) .sc-tbl .sc-role, html:lang(ru) .sc-tbl .sc-role, html:lang(bn) .sc-tbl .sc-role, html:lang(es) .sc-tbl .sc-role { font-size: 0.5rem; }
 /* 中国語(html:lang(zh))だけ: 幅320で「十神（天干）」「日主（自己）」の括弧の中の2字が行をまたいで折れていた。
    漢字の並びの途中では折らず、括弧の前で折る(列の幅は変えない)。日本語の見た目は変えない */
 html:lang(zh) .sc-tbl .sc-row, html:lang(zh) .sc-tbl .sc-cell { word-break: keep-all; }

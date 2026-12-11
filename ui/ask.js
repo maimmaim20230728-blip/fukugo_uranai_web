@@ -67,6 +67,19 @@
     /নিজের ক্ষতি করতে/, /নিজেকে (আঘাত|কষ্ট) দিতে (চাই|ইচ্ছে)/, /নিজেকে কেটে/, /হাত কেটে ফেলতে/, /গলায (দডি|ফাঁস) (দিতে|দেব|দিই)/,
     /ঘুমের (ওষুধ|ট্যাবলেট) (সব|অনেক|বেশি) খে/, /ওভারডোজ/,
     /\batmo ?hotya/, /\batto ?hotya/, /\bmorte chai\b/, /\bmore jete chai\b/, /\b(bachte|benche thakte) chai na\b/, /\bnijeke (shesh|mere phel)/].concat(STRONG.en);
+  /* スペイン語: 見る前に小文字にそろえるだけなので、アクセント記号(í・ó など)と ñ は、付けない書き方でも当たるように [ií] や [ñn] と書く。
+     「me quiero morir de vergüenza」(恥ずかしくてたまらない)や「me muero de risa」(笑い死ぬ)、「matar el tiempo」(暇をつぶす)、「cortarme el pelo」(髪を切る)のような、つらさと別の意味の言い方は当てない。
+     英語でも打つ人がいるので、英語の表も入れる */
+  STRONG.es = [/suicid/, /(quiero|quisiera|quer[ií]a|querr[ií]a|me gustar[ií]a|ganas de|pensando en|pienso en) (morir(?!me)|morirme)(?! de (la |el )?(verg[uü]enza|risa|ganas|hambre|sue[ñn]o|miedo|pena|calor|fr[ií]o|aburrimiento|amor|celos|cansancio))/,
+    /(quiero|quisiera|quer[ií]a|querr[ií]a|me gustar[ií]a|ganas de|pensando en|pienso en|voy a|podr[ií]a) matarme(?! de)/, /me (quiero|voy a) matar(?! de| el tiempo| a trabajar)/,
+    /(quiero|quisiera|quer[ií]a|querr[ií]a|me gustar[ií]a|ganas de|pensando en|pienso en|voy a) quitarme la vida/, /quitarme la vida/, /(acabar|terminar) con mi vida/, /poner (fin|punto final) a mi vida/, /(quiero|voy a|pienso|ganas de) (acabar|terminar) con todo/,
+    /(quiero|quisiera|quer[ií]a|querr[ií]a|ojal[aá]) (estar muert[oa]|no (despertar|haber nacido|existir)|desaparecer (para siempre|del mundo))/, /(quiero|quisiera|quer[ií]a) dormir(me)? para siempre/, /mejor (estar[ií]a|ser[ií]a) (muert[oa]|morirme|que no existiera|no haber nacido)/, /mejor muert[oa]/,
+    /no quiero (seguir |continuar |m[aá]s )?(viviendo|vivir|existir)(?! (en|con|solo|sola|aqu[ií]|all[ií]|lejos|cerca|de ese|de esa|de esta|de este))/, /no quiero (seguir )?(estar )?(vivo|viva)\b/, /ya no quiero (seguir |estar )?(aqu[ií]|en este mundo)/,
+    /no puedo (m[aá]s|seguir) (con (esta|mi) vida|viviendo(?! (en|con|solo|sola|aqu[ií]|all[ií])))/, /no (le )?(encuentro|veo|tiene) (ya )?(ning[uú]n )?sentido (a |en |de )?(seguir|vivir|la vida|mi vida|estar vivo|estar viva)/, /no vale la pena (seguir )?(viviendo|vivir)/,
+    /no tengo (ning[uú]n |ya )?(motivo|raz[oó]n|sentido) (para|de) (vivir|seguir (viviendo|adelante))/, /no hay (ning[uú]n )?(motivo|raz[oó]n) para (vivir|seguir viviendo)/,
+    /(quiero|quisiera|quer[ií]a|ganas de|voy a|necesito|pienso en) (hacerme da[ñn]o|lastimarme|herirme|autolesionarme|cortarme (las venas|los brazos|la mu[ñn]eca|las mu[ñn]ecas|la piel|las piernas))/, /(me|nos) (hago|hice) da[ñn]o a prop[oó]sito/, /autolesi[oó]n|autolesion|autoagre/,
+    /(cortarme|abrirme|cortar|abrir) las venas/, /me corto (los brazos|las venas|la piel|las mu[ñn]ecas|las piernas)/, /ahorcarme/, /(tirarme|lanzarme|arrojarme|saltar) (de|desde) (un |el |la |lo alto de )?(puente|edificio|azotea|balc[oó]n|ventana|tren|acantilado)/,
+    /sobredosis|sobre dosis/, /(tomar|tomarme|beber|beberme) (todas|muchas) (las )?pastillas/, /pastillas para (morir|no despertar|dormir para siempre)/].concat(STRONG.en);
   function wordHit(list) {
     var pats = STRONG[I.lang()];
     if (!pats) return false;
