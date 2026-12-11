@@ -29,6 +29,13 @@ html:lang(zh) {
   --serif: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "Noto Serif", Georgia, serif;
   --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans", Roboto, sans-serif;
 }
+/* ヒンディー語: デーヴァナーガリーの書体を先にする(明朝の見出しも、デーヴァナーガリーの明朝に近い書体に)。
+   字の上の横線(シローレーカー)は字と字をつないで1語にするので、字の間をあけると線が切れて読みにくい。ヒンディー語では字の間をあけない */
+html:lang(hi) {
+  --serif: "Noto Serif Devanagari", "Devanagari Sangam MN", "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Noto Serif", Georgia, serif;
+  --sans: system-ui, -apple-system, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Mangal", "Noto Sans", Roboto, sans-serif;
+}
+html:lang(hi) body, html:lang(hi) body * { letter-spacing: 0 !important; }
 html[data-ts="large"] { font-size: 125%; }
 html[data-ts="xlarge"] { font-size: 150%; }
 body {
