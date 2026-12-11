@@ -95,3 +95,8 @@
 
 /* ── ひとこと ── */
 .sk-note { margin: 10px 0 0; font-size: 0.8125rem; color: var(--text-dim); }
+
+/* 英語(html[lang="en"])だけ: 宿の名のあとの "shuku" が語の途中で折れていた。名の字を少し小さくし、"shuku" はひとまとまりで次の行へ送る。日本語の見た目は変えない */
+html[lang="en"] .sk-name { font-size: 1.75rem; letter-spacing: 0.02em; }
+html[lang="en"] .sk-card-star { font-size: 1.5rem; letter-spacing: 0.02em; }
+html[lang="en"] .sk-suf { display: inline-block; white-space: nowrap; }

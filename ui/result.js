@@ -260,7 +260,7 @@
       var k = 'tarot.lab.' + cs[i].id;
       if (I.exists(k)) out.push(t(k) + (cs[i].rev ? '(' + t('ui.reversed') + ')' : ''));
     }
-    return out.join('・') + (cs.length > 6 ? '…' : '');
+    return out.join(I.listSep()) + (cs.length > 6 ? '…' : '');
   }
   function sameParts(list) {
     var out = [];
@@ -312,10 +312,19 @@
     return !!(ka && kb && ka === kb);
   }
 
+  /* いまの言語で読める結果か(その占い・組み合わせ・占い方の文があるか)。無ければ、結果の代わりに一言を出す */
+  function resultReady(item) {
+    var r = item.result || {}, mm = (r.data && r.data.members) || [], ms = [], i;
+    if (item.kind !== 'combo') return A.modeReady(item.kind, r.mode);
+    for (i = 0; i < mm.length; i++) ms.push({ id: mm[i].id, mode: mm[i].mode });
+    return A.comboReady(r.mode, ms);
+  }
+
   A.views.r = function (main, args, alive) {
     stopObs(); memoFlush = null;
     var item = A.getItem(args[0]);
     if (!item) { main.innerHTML = panel('', t('ui.notFoundHeading'), '<p>' + esc(t('ui.notFoundBody')) + '</p>'); return; }
+    if (!resultReady(item)) { A.langOnlyView(main); return; }
     if (item.kind === 'combo' && A.comboResult) {
       watchCombo(main, item);
       return Promise.resolve(A.comboResult(main, item, alive)).then(function () {

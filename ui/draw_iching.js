@@ -74,7 +74,7 @@
     if (d.n > 0) {
       var names = [];
       for (i = 0; i < d.changed.length; i++) names.push(T.t(P + 'yn_' + d.changed[i] + '_' + (d.benLines[d.changed[i] - 1] === 1 ? 9 : 6)));
-      s += '<p class="ic-chg"><span class="ic-chk">' + T.esc(T.t(P + 'changing')) + '</span>' + T.esc(names.join('・')) + '</p>';
+      s += '<p class="ic-chg"><span class="ic-chk">' + T.esc(T.t(P + 'changing')) + '</span>' + T.esc(names.join(T.I && T.I.listSep ? T.I.listSep() : '・')) + '</p>';
       s += '<p class="ic-note">' + T.esc(T.t(P + 'noteOld')) + '</p>';
     } else {
       s += '<p class="ic-chg">' + T.esc(T.t(P + 'nochange')) + '</p>';
@@ -107,7 +107,7 @@
 
   function html(vis, result, ctx) {
     ctx = ctx || {};
-    var T = { t: ctx.t || function (k) { return k; }, esc: ctx.esc || plainEsc };
+    var T = { t: ctx.t || function (k) { return k; }, esc: ctx.esc || plainEsc, I: ctx.I || null };
     if (!result || !result.data) return '';
     if (vis === 'hexagram') return figure(result, T);
     if (vis === 'origin') return origin(result, T);

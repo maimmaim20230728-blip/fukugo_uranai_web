@@ -1,5 +1,5 @@
 {
- "appName": "Soyogi Composite Fortune",
+ "appName": "Soyogi Fukugo Uranai",
  "date": "Date",
  "lunar": "Lunar calendar",
  "lunarDate": "Month {m}, day {d}",
@@ -165,7 +165,8 @@
  "deleteOneSure": "Delete",
  "settingsHeading": "Settings",
  "sLang": "Language",
- "sLangNote": "Only Japanese is ready now. Other languages are on the way.",
+ "sLangNote": "Japanese and English are ready now. Other languages are on the way.",
+ "langOnlyJa": "This reading is in Japanese only for now. To read it, set Language to Japanese in Settings.",
  "notReady": "(coming)",
  "sLength": "Reading length",
  "lenBrief": "In brief",
@@ -422,5 +423,8 @@
  "errBirthD": "That day does not exist in that month. Please enter the day again.",
  "strongAfter": "It is up to you whether to read. If you would like to go on, press the button below.",
  "strongGo": "Read anyway",
- "strongClose": "Do not read"
+ "strongClose": "Do not read",
+ "strongMsg": "Thank you for putting this into words. You may be going through something very painful right now. Before the reading, we want to say this first: you do not have to carry this feeling alone. The link below lists helplines where someone will listen.",
+ "strongLink": "Find a helpline (list of services worldwide)",
+ "strongLinkNote": "Only opening this link connects to the internet. Your question is not sent."
 }

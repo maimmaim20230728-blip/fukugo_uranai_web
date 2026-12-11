@@ -22,6 +22,8 @@
     return r;
   }
   function saveLast(preset, vals) { var all = Store.get(LAST, {}); all['combo|' + preset] = vals; Store.set(LAST, all); }
+  /* いまの言語で文がそろっている占いだけ(英語は夢占いと姓名判断が無い) */
+  function readyMethods() { return C.METHODS.filter(function (id) { return A.methodReady(id); }); }
   function uniq(list) { var o = [], i; for (i = 0; i < list.length; i++) if (o.indexOf(list[i]) < 0) o.push(list[i]); return o; }
   function presetName(p) { return t('ui.c_' + p); }
   function memberIds(preset, picks, spread) { return uniq(C.membersOf(preset, picks || [], spread).map(function (m) { return m.id; })); }
@@ -38,7 +40,7 @@
   /* ── 「自分で選ぶ」の、占いを選ぶ欄(いくつでも) ── */
   function picksHtml(sel) {
     var s = '<div class="field" data-f="picks" data-type="picks"><span class="flabel">' + esc(t('combo.lab.f_picks')) + '</span><div class="picks" role="group">';
-    C.METHODS.forEach(function (id) {
+    readyMethods().forEach(function (id) {
       var onp = sel.indexOf(id) >= 0;
       s += '<button type="button" class="chip pick' + (onp ? ' on' : '') + '" data-v="' + id + '" aria-pressed="' + (onp ? 'true' : 'false') + '">' + O.emblem(id) + '<span class="pick-name">' + esc(A.methodName(id)) + '</span></button>';
     });
@@ -51,11 +53,12 @@
   /* ── 組み合わせの入力の画面 ── */
   A.views.c = function (main, args, alive) {
     var preset = C.PRESETS[args[0]] ? args[0] : 'custom';
+    if (!A.comboReady(preset, [])) { A.langOnlyView(main); return; }   // いまの言語に無い占いを含む組み合わせを直接開いたときは、入力の代わりに一言
     return I.need(['combo']).then(function () {
       if (!alive()) return;
       var last = lastOf(preset), cur = {}, k;
       for (k in last) if (last.hasOwnProperty(k)) cur[k] = last[k];
-      var picks = preset === 'custom' ? (last.picks || []).filter(function (x) { return C.METHODS.indexOf(x) >= 0; }) : [];
+      var picks = preset === 'custom' ? (last.picks || []).filter(function (x) { return readyMethods().indexOf(x) >= 0; }) : [];
       var head = '<div class="m-head">' + O.emblem('combo') + '<div><h1 class="m-title">' + esc(presetName(preset)) + '</h1><p class="m-about">' + esc(t('ui.cAbout_' + preset)) + '</p></div></div>';
       main.innerHTML = head + panel('form', t('combo.lab.title'), (preset === 'custom' ? picksHtml(picks) : '<p class="note">' + esc(t('combo.lab.presetAbout_' + preset)) + '</p>' + membersRow(preset)) +
         '<div id="cFields"></div>' + A.noSaveHtml() + '<div id="strongSlot"></div><p class="form-err" id="fErr" role="alert"></p><button class="btn" id="runBtn" type="button">' + esc(t('ui.run')) + '</button>');
@@ -87,7 +90,7 @@
       function setPicks(list) {
         keep();
         $('fErr').textContent = '';   // 前に出た「選んでください」などを消す
-        picks = C.METHODS.filter(function (id) { return list.indexOf(id) >= 0; });
+        picks = readyMethods().filter(function (id) { return list.indexOf(id) >= 0; });
         A.all(main, '.pick').forEach(function (b) { var v = b.getAttribute('data-v'), onp = picks.indexOf(v) >= 0; b.className = 'chip pick' + (onp ? ' on' : ''); b.setAttribute('aria-pressed', onp ? 'true' : 'false'); });
         drawFields();
       }
@@ -98,7 +101,7 @@
           setPicks(next);
         });
       });
-      on($('pickAll'), 'click', function () { setPicks(C.METHODS.slice()); });
+      on($('pickAll'), 'click', function () { setPicks(readyMethods()); });
       on($('pickNone'), 'click', function () { setPicks([]); });
       drawFields();
       on($('runBtn'), 'click', function () { run(preset, picks, readAll(), main); });
@@ -180,7 +183,7 @@
   function sumHtml(res, okm, tz) {
     var sm = res.summary;
     if (!sm || !sm.length) return '';
-    var txt = sm.map(function (x) { return t(x.k, varsOf(x, tz) || undefined); }).join('');
+    var txt = sm.map(function (x) { return t(x.k, varsOf(x, tz) || undefined); }).join(I.sentSep());
     return '<div class="r-block c-sum"><h3>' + A.R.hMark('combo.lab.blockSum') + esc(t('combo.lab.blockSum')) + '</h3><p class="r-para c-sum-p">' + esc(txt) + '</p>' +
       '<p class="c-by"><span class="c-by-k">' + esc(t('combo.lab.sumBy')) + '</span>' + esc(names(uniq(okm.map(function (m) { return m.id; })))) + '</p></div>';
   }
@@ -224,14 +227,16 @@
     return '<p class="' + cls + (l.tone > 0 ? ' up' : l.tone < 0 ? ' care' : '') + '">' + (mk ? A.R.pMark(l.k) : '') + esc(t(keyOf(l.k, l.v), varsOf(l, tz) || undefined)) + byTag(l) + (says ? saysHtml(l, tz) : '') + '</p>';
   }
   /* まとまりの見出しの下に添えるもの(夢の月の星座・二人の日干) */
-  var STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'], EL5 = ['wood', 'fire', 'earth', 'metal', 'water'];
+  var STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+  /* 日干の見せ方(日本語は 甲(木)・英語は Yang Wood (甲)。並びは文の側で決める) */
+  function stemShow(i) { return esc(I.exists('shichu.lab.stemShow') ? t('shichu.lab.stemShow', { a: STEMS[i], b: tt('shichu.lab.stSub_' + i, '') }) : STEMS[i]); }
   function blockExtra(id, res) {
     var ex = res.data && res.data.extra;
     if (id === 'moon' && ex && ex.moon) return '<p class="c-tag">' + esc(t('combo.lab.moonSign')) + '  ' + esc(tt('astrology.lab.sign_' + C.SIGNS[ex.moon.sign], C.SIGNS[ex.moon.sign])) + '</p>';
     if (id === 'pair' && ex && ex.pair) {
       var p = ex.pair;
-      return '<p class="c-tag">' + esc(t('combo.lab.dm1')) + '  ' + esc(STEMS[p.a]) + '(' + esc(tt('shichu.lab.el_' + EL5[p.elA], '')) + ')' +
-        '  ' + esc(t('combo.lab.dm2')) + '  ' + esc(STEMS[p.b]) + '(' + esc(tt('shichu.lab.el_' + EL5[p.elB], '')) + ')</p>';
+      return '<p class="c-tag">' + esc(t('combo.lab.dm1')) + '  ' + stemShow(p.a) +
+        '  ' + esc(t('combo.lab.dm2')) + '  ' + stemShow(p.b) + '</p>';
     }
     return '';
   }

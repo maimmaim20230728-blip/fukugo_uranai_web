@@ -50,3 +50,18 @@
 .sc-fcell .sc-k { font-size: 1rem; }
 .sc-fcell.sc-up { border-color: var(--gold-soft); }
 .sc-fcell.sc-care { border-style: dashed; }
+
+/* 日本語以外で、干支の字のあとに添える名前(例 Yang Wood Rat)。日本語では出ない */
+.sc-gzn { margin-left: 4px; font-family: var(--sans); font-size: 0.6875rem; letter-spacing: 0; color: var(--text-dim); }
+.sc-step .sc-gzn { margin: 0 10px 0 0; }
+.sc-fcell .sc-gzn { display: block; margin: 0; font-size: 0.5625rem; line-height: 1.2; }
+html[lang="en"] .sc-tbl .sc-el { font-size: 0.625rem; line-height: 1.2; overflow-wrap: break-word; word-wrap: break-word; }
+/* 英語(html[lang="en"])だけ: 命式の表は幅320で1列が47pxしかなく、Month・Companion・Mokuyoku などが語の途中で折れていた。
+   字の間をつめて文字を小さくし、語は途中で折らない(列に収まる大きさにする)。日本語の見た目は変えない */
+html[lang="en"] .sc-tbl { overflow-wrap: normal; word-wrap: normal; }
+html[lang="en"] .sc-tbl .sc-col { font-size: 0.6875rem; letter-spacing: 0; }
+html[lang="en"] .sc-tbl .sc-row { width: 16%; font-size: 0.5625rem; padding-right: 2px; }
+html[lang="en"] .sc-tbl .sc-corner { width: 16%; }
+html[lang="en"] .sc-tbl .sc-cell { font-size: 0.5625rem; padding-left: 1px; padding-right: 1px; }
+html[lang="en"] .sc-tbl .sc-big { font-size: 1.75rem; }
+html[lang="en"] .sc-tbl .sc-role { font-size: 0.5rem; }

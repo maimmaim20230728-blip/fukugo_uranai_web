@@ -34,10 +34,28 @@
 
   /* 強いつらさの言葉の見分け(案17)。夢占いの言葉と、タロットの問いの欄(問いを書いて占う以外)も、問いを書いて占うと同じ辞書・同じ読みでかける。
      texts は文の並び。1つでも強いつらさの言葉があれば true を返す(Promise)。辞書は端末の中のもの(data/qread_ja.json)で、文はどこにも送らない */
+  /* 日本語の辞書が使えない言語のための、強いつらさの言葉の短い表(小文字にして、語の切れ目で見る)。当たっても止めずに、受け止めの一言と窓口を先に出すだけ */
+  var STRONG = {
+    en: [/\bsuicid/, /\bkill(ing)? my ?self\b/, /\b(want|wanna|wanted|going) to die\b/, /\bwish i (was|were) dead\b/, /\bbetter off dead\b/,
+      /\bend(ing)? (my life|it all)\b/, /\btak(e|ing) my (own )?life\b/, /\bself ?-? ?harm/, /\b(hurt|hurting|harm|harming|cut|cutting) my ?self\b/,
+      /\bno reason to (live|go on)\b/, /\b(don't|dont|do not|no longer) want to (live|be alive|exist)\b/, /\b(can't|cant|cannot) go on\b/, /\boverdos/, /\bdisappear forever\b/]
+  };
+  function wordHit(list) {
+    var pats = STRONG[I.lang()];
+    if (!pats) return false;
+    for (var i = 0; i < list.length; i++) {
+      var s = String(list[i]).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ');
+      for (var j = 0; j < pats.length; j++) { if (pats[j].test(s)) return true; }
+    }
+    return false;
+  }
+  A.strongWordHit = wordHit;   // 試験から使う
+
   A.strongCheck = function (texts) {
     var list = (texts || []).filter(function (x) { return x && String(x).replace(/\s/g, ''); });
     var tarot = A.engine('tarot');
     if (!list.length || !Q || !tarot || !tarot.load || !tarot.dict) return Promise.resolve(false);
+    if (!A.qtarotReady()) return Promise.resolve(wordHit(list));   // qtarot の文が無い言語(英語)では、日本語の辞書の代わりに、その言語の短い言葉の表で見分ける
     return I.need(['qtarot']).then(function () { return tarot.load(A.ctxOf(null)); }).then(function () {
       var d = tarot.dict();
       if (!d) return false;
@@ -111,11 +129,11 @@
         if (!picked) list = Q.monthsFrom(now, tz(), Math.min(tm.n || 12, 12), state.from);
         var cont = true;
         for (var i = 1; i < list.length; i++) { var a = list[i - 1], b = list[i]; if (!((b.y === a.y && b.m === a.m + 1) || (b.y === a.y + 1 && a.m === 12 && b.m === 1))) cont = false; }
-        var span = list.length === 1 ? monthLabel(list[0]) : (cont ? L('c_period', { y: list[0].y, m: list[0].m, a: list[list.length - 1].y, b: list[list.length - 1].m }) : list.map(monthLabel).join('・'));
+        var span = list.length === 1 ? monthLabel(list[0]) : (cont ? L('c_period', { y: list[0].y, m: list[0].m, a: list[list.length - 1].y, b: list[list.length - 1].m }) : list.map(monthLabel).join(I.listSep()));
         return span + ' ' + L('c_months', { n: list.length }) + (picked ? '' : '<br>' + L('from_' + state.from)) + (!picked && !tm.n ? maybe() : '');
       }
-      if (u === 'season' && tm.among && tm.among.length >= 2) return L('unit_season') + ' ' + esc(tm.among.join('・'));
-      if (u === 'weekday' && tm.among && tm.among.length >= 2) return L('unit_weekday') + ' ' + esc(tm.among.join('・'));
+      if (u === 'season' && tm.among && tm.among.length >= 2) return L('unit_season') + ' ' + esc(tm.among.join(I.listSep()));
+      if (u === 'weekday' && tm.among && tm.among.length >= 2) return L('unit_weekday') + ' ' + esc(tm.among.join(I.listSep()));
       return L('unit_' + (UNITS.indexOf(u) >= 0 ? u : 'free'));
     }
     function holderText(it) {
@@ -134,7 +152,7 @@
       if (it.type === 'choose') {
         var op = it.options || { n: 2, kind: 'person', names: [] }, names = (op.names || []).filter(function (x) { return x; }), n = op.n || 2;
         var person = op.kind !== 'thing';
-        s += row(L('c_opts'), (names.length ? esc(names.join('・')) + ' ' : '') + L('c_count', { n: n }) + ' ' + L(person ? 'kind_person' : 'kind_thing') + (op.kind === 'unknown' || !it.options ? maybe() : '') +
+        s += row(L('c_opts'), (names.length ? esc(names.join(I.listSep())) + ' ' : '') + L('c_count', { n: n }) + ' ' + L(person ? 'kind_person' : 'kind_thing') + (op.kind === 'unknown' || !it.options ? maybe() : '') +
           (person && n > 6 ? '<br><span class="ask-warn">' + L('c_person_max') + '</span>' : ''), 'opts', qi);
       }
       if (it.type === 'timing') {

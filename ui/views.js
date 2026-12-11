@@ -25,6 +25,12 @@
       '<span>' + esc(t('ui.moonAgeDays', { n: I.formatNumber(age, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) })) + '</span></div>';
     var grid = '<div class="emblems">';
     A.methods().forEach(function (id) {
+      /* いまの言語に文が無い占いは、押せない札(リンクにしない)。名前のあとに「準備中」を添える */
+      if (!A.methodReady(id)) {
+        grid += '<span class="emblem emblem-off" role="link" aria-disabled="true"><span class="emblem-in">' + O.emblem(id) + '<span class="em-name">' + esc(A.methodName(id)) + ' ' + esc(t('ui.notReady')) + '</span>' +
+          '<span class="em-about">' + esc(t('ui.mAbout_' + id)) + '</span></span></span>';
+        return;
+      }
       grid += '<a class="emblem" href="#/m/' + id + '"><span class="emblem-in">' + O.emblem(id) + '<span class="em-name">' + esc(A.methodName(id)) + '</span>' +
         '<span class="em-about">' + esc(t('ui.mAbout_' + id)) + '</span></span></a>';
     });
@@ -35,6 +41,7 @@
     if (window.FukugoCombo && A.methods().length) {
       combos = '<p class="note center">' + esc(t('ui.comboLead')) + '</p><div class="combos">';
       window.FukugoCombo.ORDER.forEach(function (c) {
+        if (!A.comboReady(c, [])) return;   // いまの言語に無い占いを含む組み合わせは出さない
         combos += '<a class="combo-link' + (c === 'custom' ? ' combo-main' : '') + '" href="#/c/' + c + '">' + (c === 'custom' ? O.emblem('combo') : '') +
           '<span class="cl-name">' + esc(t('ui.c_' + c)) + '</span><span class="cl-about">' + esc(t('ui.cAbout_' + c)) + '</span></a>';
       });

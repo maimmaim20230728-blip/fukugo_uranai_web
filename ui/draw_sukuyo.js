@@ -16,6 +16,12 @@
   var K = 'sukuyo.';
   /* 一覧の行の順(よいとされる日から) */
   var ROW_ORDER = ['ei', 'shin', 'an', 'sei', 'yu', 'ki', 'sui', 'kai', 'mei', 'gyo', 'tai'];
+  /* 宿の字。輪とカレンダーの小さな升には、言語によらずこの字を出す(英語などでは読みが重なる宿があり、字なら見分けられる)。
+     日本語の名前(sukuyo.lab.sN)はこの字と同じなので、日本語の見た目は変わらない */
+  var GLYPH = ['角', '亢', '氐', '房', '心', '尾', '箕', '斗', '女', '虛', '危', '室', '壁', '奎', '婁', '胃', '昴', '畢', '觜', '參', '井', '鬼', '柳', '星', '張', '翼', '軫'];
+  function glyph(i) { return GLYPH[i] || ''; }
+  /* 名前と「宿」のあいだ(日本語と中国語は空けない) */
+  function sufSep(T) { return T.I && T.I.sentSep ? T.I.sentSep() : ''; }
   var TOP = { ei: 1, shin: 1 }, GOOD = { an: 1, sei: 1, yu: 1 }, QUIET = { mei: 1, gyo: 1, tai: 1 };
 
   function plainEsc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -49,10 +55,10 @@
       if (i === a && i === b) s += '<circle class="sk-mark sk-mark-ab" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
       else if (i === a) s += '<circle class="sk-mark sk-mark-a" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
       else if (i === b) s += '<circle class="sk-mark sk-mark-b" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
-      s += '<text class="sk-sn' + (i === a ? ' sk-sn-a' : i === b ? ' sk-sn-b' : '') + '" x="' + f1(o.x) + '" y="' + f1(o.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(T.t(K + 'lab.s' + i)) + '</text>' +
+      s += '<text class="sk-sn' + (i === a ? ' sk-sn-a' : i === b ? ' sk-sn-b' : '') + '" x="' + f1(o.x) + '" y="' + f1(o.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(i)) + '</text>' +
         '<text class="sk-rn ' + (pairMode ? neutralCls(rel) : relCls(rel)) + '" x="' + f1(n.x) + '" y="' + f1(n.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(T.t(K + 'lab.rn_' + rel)) + '</text>';
     }
-    s += '<text class="sk-center" x="' + cx + '" y="' + cy + '" dy="0.35em" text-anchor="middle">' + T.esc(T.t(K + 'lab.s' + a)) + '</text>';
+    s += '<text class="sk-center" x="' + cx + '" y="' + cy + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(a)) + '</text>';
     return s + '</svg>';
   }
 
@@ -106,7 +112,7 @@
       for (j = 0; j < mo.days[0].wd; j++) s += '<div class="sk-cell sk-blank"></div>';
       for (j = 0; j < mo.days.length; j++) {
         var d = mo.days[j];
-        s += '<div class="sk-cell ' + relCls(d.rel) + '"><span class="sk-d">' + T.esc(d.d) + '</span><span class="sk-s">' + T.esc(T.t(K + 'lab.s' + d.star)) + '</span><span class="sk-n">' + T.esc(T.t(K + 'lab.rn_' + d.rel)) + '</span></div>';
+        s += '<div class="sk-cell ' + relCls(d.rel) + '"><span class="sk-d">' + T.esc(d.d) + '</span><span class="sk-s">' + T.esc(glyph(d.star)) + '</span><span class="sk-n">' + T.esc(T.t(K + 'lab.rn_' + d.rel)) + '</span></div>';
       }
       s += '</div></div>';
     }
@@ -132,7 +138,7 @@
 
   function html(vis, result, ctx) {
     ctx = ctx || {};
-    var T = { t: ctx.t || function (k) { return k; }, esc: ctx.esc || plainEsc };
+    var T = { t: ctx.t || function (k) { return k; }, esc: ctx.esc || plainEsc, I: ctx.I || null };
     var d = result && result.data ? result.data : null;
     if (vis === 'unused') return '<p class="sk-note">' + T.esc(T.t(K + 'lab.unused')) + '</p>';
     if (!d) return '';
@@ -140,7 +146,7 @@
     if (vis === 'pair') return d.a && d.b && d.rel && d.ring ? pairHtml(d, T) : '';
     if (vis === 'calendar') {
       if (d.unused || !d.days || !d.days.length || !d.a) return '';
-      var mine = '<div class="sk-mine"><span>' + T.esc(T.t(K + 'lab.mine')) + '</span><b class="sk-mine-n">' + T.esc(T.t(K + 'lab.s' + d.a.star)) + T.esc(T.t(K + 'lab.shuku')) + '</b></div>';
+      var mine = '<div class="sk-mine"><span>' + T.esc(T.t(K + 'lab.mine')) + '</span><b class="sk-mine-n">' + T.esc(T.t(K + 'lab.s' + d.a.star)) + sufSep(T) + T.esc(T.t(K + 'lab.shuku')) + '</b></div>';
       var body = d.layout === 'cards' ? cards(d.days, T) : d.layout === 'tiles' ? tiles(d.days, T) : lists(d.days, T);
       return '<div class="sk">' + mine + body + '<p class="sk-note">' + T.esc(T.t(K + 'lab.calNote')) + '</p></div>';
     }

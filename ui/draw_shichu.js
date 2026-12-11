@@ -1,6 +1,7 @@
 /* そよぎ式・複合占い 四柱推命の絵(FukugoDraw.shichu)
    ・vis 'chart'(命式の表)・'gogyo'(五行の数の棒)・'daiun'(大運の並び)・'unflow'(運のこまごとの干支の並び)を HTML の文字で返す。
    ・干支の字は言語によらない。名前と見出しは ctx.t で引いて ctx.esc で包む。インラインの style 属性は使わない。色と大きさは css/m_shichu.css。
+   ・日本語以外では、天干の升の下に陰陽つきの五行(stSub_)、地支の升の下と干支のあとに動物の名前(brName_)を小さく添える。日本語は字と同じなので何も足さない。
    ・動きはない。
    ・古い WebView(Chrome 51 程度)でも動くように、var と function だけで書く。 */
 (function (root, factory) {
@@ -28,6 +29,17 @@
     return { t: t, esc: esc, I: ctx.I || null };
   }
   function L(c, name, v) { return c.esc(c.t('shichu.lab.' + name, v || undefined)); }
+  /* 地支の名前(日本語は字そのもの。英語などは動物の名前)。字と違うときだけ、升や干支のそばに小さく添える */
+  function brName(c, b) { return String(c.t('shichu.lab.brName_' + b)); }
+  function brShown(c, b) { var n = brName(c, b); return n !== BRANCHES[b] ? n : ''; }
+  /* 空亡の2つの支 */
+  function brPairHtml(c, pair) { return L(c, 'brPair', { a: brName(c, pair[0]), b: brName(c, pair[1]) }); }
+  /* 干支の2字のあとに添える名前(例 Yang Wood Rat)。日本語は字と同じなので何も出さない */
+  function gzNote(c, idx) {
+    idx = ((idx % 60) + 60) % 60;
+    var n = brShown(c, idx % 12);
+    return n ? ' <span class="sc-gzn">' + c.esc(String(c.t('shichu.lab.stSub_' + (idx % 10))) + ' ' + n) + '</span>' : '';
+  }
 
   /* ---- 命式の表 ---- */
   function chartHtml(res, c) {
@@ -49,7 +61,7 @@
     for (i = 0; i < SHOW_ORDER.length; i++) {
       var q2 = p[SHOW_ORDER[i]];
       if (!q2) row += '<td class="sc-cell sc-none">&nbsp;</td>';
-      else row += '<td class="sc-cell' + (SHOW_ORDER[i] === 'day' ? ' sc-dm' : '') + '"><span class="sc-big">' + c.esc(STEMS[q2.stem]) + '</span><span class="sc-el">' + L(c, 'el_' + EL[STEM_EL[q2.stem]]) + '</span></td>';
+      else row += '<td class="sc-cell' + (SHOW_ORDER[i] === 'day' ? ' sc-dm' : '') + '"><span class="sc-big">' + c.esc(STEMS[q2.stem]) + '</span><span class="sc-el">' + L(c, 'stSub_' + q2.stem) + '</span></td>';
     }
     s += row + '</tr>';
     // 地支
@@ -58,8 +70,8 @@
       var pos3 = SHOW_ORDER[i], q3 = p[pos3];
       if (!q3) row += '<td class="sc-cell sc-none">&nbsp;</td>';
       else {
-        var kb = ch.kubou.hits.indexOf(pos3) >= 0;
-        row += '<td class="sc-cell' + (pos3 === 'day' ? ' sc-dm' : '') + (kb ? ' sc-kb' : '') + '"><span class="sc-big">' + c.esc(BRANCHES[q3.branch]) + '</span>' + (kb ? '<span class="sc-el">' + L(c, 'kubouMark') + '</span>' : '') + '</td>';
+        var kb = ch.kubou.hits.indexOf(pos3) >= 0, bn = brShown(c, q3.branch);
+        row += '<td class="sc-cell' + (pos3 === 'day' ? ' sc-dm' : '') + (kb ? ' sc-kb' : '') + '"><span class="sc-big">' + c.esc(BRANCHES[q3.branch]) + '</span>' + (bn ? '<span class="sc-el">' + c.esc(bn) + '</span>' : '') + (kb ? '<span class="sc-el">' + L(c, 'kubouMark') + '</span>' : '') + '</td>';
       }
     }
     s += row + '</tr>';
@@ -91,16 +103,16 @@
     s += '<ul class="sc-sum"><li><span class="sc-sumk">' + L(c, 'sumStrength') + '</span> ' + L(c, 'strength_' + ch.strength.level) + '</li>';
     s += '<li><span class="sc-sumk">' + L(c, 'sumCounts') + '</span> ';
     for (i = 0; i < EL.length; i++) s += '<span class="sc-cnt">' + L(c, 'el_' + EL[i]) + c.esc(String(ch.counts[EL[i]])) + '</span>';
-    s += '</li><li><span class="sc-sumk">' + L(c, 'sumKubou') + '</span> ' + c.esc(BRANCHES[ch.kubou.branches[0]] + BRANCHES[ch.kubou.branches[1]]) + '</li>';
+    s += '</li><li><span class="sc-sumk">' + L(c, 'sumKubou') + '</span> ' + brPairHtml(c, ch.kubou.branches) + '</li>';
     // 年柱の旬の空亡と、年と日の互換空亡(古典に根拠のあるもう一つの見方)
     var yk = ch.kubou, yn = [];
     for (i = 0; i < (yk.yearHits || []).length; i++) yn.push(L(c, 'pos_' + yk.yearHits[i]));
-    s += '<li><span class="sc-sumk">' + L(c, 'sumKubouYear') + '</span> ' + c.esc(BRANCHES[yk.yearBranches[0]] + BRANCHES[yk.yearBranches[1]]) + (yn.length ? ' <span class="sc-ykb">' + L(c, 'kubouYearHit') + ' ' + yn.join(c.esc('・')) + '</span>' : '') + '</li>';
+    s += '<li><span class="sc-sumk">' + L(c, 'sumKubouYear') + '</span> ' + brPairHtml(c, yk.yearBranches) + (yn.length ? ' <span class="sc-ykb">' + L(c, 'kubouYearHit') + ' ' + yn.join(c.esc(c.I && c.I.listSep ? c.I.listSep() : '・')) + '</span>' : '') + '</li>';
     if (yk.mutual) s += '<li class="sc-mutual"><span class="sc-sumk">' + L(c, 'kubouMutualMark') + '</span></li>';
     s += '</ul>';
     // もう一つの決め方
-    if (ch.alt && ch.alt.zi) s += '<p class="sc-alt">' + L(c, 'altZi') + ' ' + L(c, 'altDay') + ' <span class="sc-k">' + c.esc(gz(ch.alt.zi.day)) + '</span></p>';
-    if (ch.alt && ch.alt.solar) s += '<p class="sc-alt">' + L(c, ch.alt.solar.on ? 'altSolarOn' : 'altSolarOff') + ' ' + L(c, 'altDay') + ' <span class="sc-k">' + c.esc(gz(ch.alt.solar.day)) + '</span> ' + L(c, 'altHour') + ' <span class="sc-k">' + c.esc(gz(ch.alt.solar.hour)) + '</span></p>';
+    if (ch.alt && ch.alt.zi) s += '<p class="sc-alt">' + L(c, 'altZi') + ' ' + L(c, 'altDay') + ' <span class="sc-k">' + c.esc(gz(ch.alt.zi.day)) + '</span>' + gzNote(c, ch.alt.zi.day) + '</p>';
+    if (ch.alt && ch.alt.solar) s += '<p class="sc-alt">' + L(c, ch.alt.solar.on ? 'altSolarOn' : 'altSolarOff') + ' ' + L(c, 'altDay') + ' <span class="sc-k">' + c.esc(gz(ch.alt.solar.day)) + '</span>' + gzNote(c, ch.alt.solar.day) + ' ' + L(c, 'altHour') + ' <span class="sc-k">' + c.esc(gz(ch.alt.solar.hour)) + '</span>' + gzNote(c, ch.alt.solar.hour) + '</p>';
     return s + '</div>';
   }
 
@@ -127,7 +139,7 @@
       for (j = 0; j < tk.steps.length; j++) {
         var st = tk.steps[j], cur = now != null && now >= st.startMs && now < st.endMs;
         s += '<li class="sc-step' + (cur ? ' sc-now' : '') + '"><span class="sc-age">' + L(c, 'daiunAge', { n: Math.floor(st.startAge) }) + '</span>' +
-          '<span class="sc-k">' + c.esc(gz(st.idx)) + '</span>' +
+          '<span class="sc-k">' + c.esc(gz(st.idx)) + '</span>' + gzNote(c, st.idx) +
           '<span class="sc-nm">' + L(c, 'ts_' + TS[st.ts]) + '</span>' +
           '<span class="sc-nm">' + L(c, 'jn_' + JN[st.jn]) + '</span>' +
           (cur ? '<span class="sc-nowmark">' + L(c, 'daiunNow') + '</span>' : '') + '</li>';
@@ -150,7 +162,7 @@
     var d = res.data, sl = d.slices, tz = res.period ? res.period.tz : 'UTC', s = '<ol class="sc-flow">', i, n = Math.min(sl.length, MAX_CELLS);
     for (i = 0; i < n; i++) {
       var tone = sl[i].g > 0.2 ? ' sc-up' : (sl[i].g < -0.2 ? ' sc-care' : '');
-      s += '<li class="sc-fcell' + tone + '"><span class="sc-fdate">' + c.esc(dateLabel(c, sl[i].start, d.kind, d.unit, tz)) + '</span><span class="sc-k">' + c.esc(gz(sl[i].idx)) + '</span></li>';
+      s += '<li class="sc-fcell' + tone + '"><span class="sc-fdate">' + c.esc(dateLabel(c, sl[i].start, d.kind, d.unit, tz)) + '</span><span class="sc-k">' + c.esc(gz(sl[i].idx)) + '</span>' + gzNote(c, sl[i].idx) + '</li>';
     }
     return s + '</ol>';
   }

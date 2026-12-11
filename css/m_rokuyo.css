@@ -77,3 +77,6 @@
 .ry-kname { width: 6.4em; font-size: 0.8125rem; }
 .ry-k-tensha .ry-kname, .ry-k-ichi .ry-kname { color: var(--gold-soft); }
 .ry-tc { margin-left: 1px; font-size: 0.625rem; color: var(--gold-soft); }
+
+/* 英語(html[lang="en"])だけ: カレンダーの1日の升は幅320で約40pxしかなく、六曜や十二直の名が語の途中で折れていた。文字を小さくして字の間をつめる */
+html[lang="en"] .ry-cell .ry-n, html[lang="en"] .ry-cell .ry-j { font-size: 0.5625rem; letter-spacing: -0.02em; }

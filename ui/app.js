@@ -6,11 +6,18 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.6.0';
+  var VERSION = '0.7.0';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
-  /* 文がそろっている言語(第1段は日本語だけ。第3段で英語、第4段で残りの10言語) */
-  var READY = ['ja'];
+  /* 文がそろっている言語(日本語と英語。第4段で残りの10言語) */
+  var READY = ['ja', 'en'];
+  /* 言語ごとの、占いのそろい具合。
+     NO_METHOD: その言語では文が無い占い(英語は夢占いと姓名判断)。はじめの画面では押せない札にして「準備中」を添え、
+       その占いを含む組み合わせは出さず、直接開いたときや履歴から開いたときは「いまは日本語だけ」の一言を出す。
+     NO_QTAROT: タロットの「問いを書く」(ask)と「動物の気持ち」(animal)が使う qtarot の文が無い言語。この2つの占い方は、その言語では出さない。 */
+  var NO_METHOD = { en: ['dream', 'seimei'] };
+  var NO_QTAROT = { en: true };
+  var QTAROT_MODES = ['ask', 'animal'];
   var t = I.t;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -35,6 +42,25 @@
   function methodName(id) { return t('ui.m_' + id); }
   function engine(id) { return window.FukugoM && window.FukugoM[id] ? window.FukugoM[id] : null; }
   function methods() { return ORDER.filter(function (id) { return !!engine(id); }); }
+  /* いまの言語で、その占い(と占い方)の文がそろっているか */
+  function methodReady(id) { var l = NO_METHOD[I.lang()]; return !(l && l.indexOf(id) >= 0); }
+  function modeReady(id, mode) {
+    if (!methodReady(id)) return false;
+    return !(id === 'tarot' && NO_QTAROT[I.lang()] && QTAROT_MODES.indexOf(mode) >= 0);
+  }
+  function qtarotReady() { return !NO_QTAROT[I.lang()]; }
+  /* 組み合わせ: 用意した組み合わせが使う占い(と占い方)・ids(結果に残っている占いの並び)のどれかが、いまの言語に無ければ false */
+  function comboReady(preset, members) {
+    var C = window.FukugoCombo, P = C && C.PRESETS ? C.PRESETS[preset] : null, i, list = [];
+    if (P && P.members) for (i = 0; i < P.members.length; i++) list.push({ id: P.members[i][0], mode: P.members[i][1] });
+    list = list.concat(members || []);
+    for (i = 0; i < list.length; i++) if (!modeReady(list[i].id, list[i].mode)) return false;
+    return true;
+  }
+  /* 文が無い占いを直接開いたとき・履歴から開いたときの画面(結果や入力の代わりに、一言と戻る道だけ) */
+  function langOnlyView(main) {
+    main.innerHTML = panel('', '', '<p>' + esc(t('ui.langOnlyJa')) + '</p><p class="center"><a class="btn" href="#/">' + esc(t('ui.toHome')) + '</a> <a class="btn sub" href="#/settings">' + esc(t('ui.navSettings')) + '</a></p>');
+  }
 
   function fmtDate(ms, tz, opt) { return I.formatDate(ms, opt || { year: 'numeric', month: 'long', day: 'numeric' }, tz); }
   function fmtDateTime(ms, tz) { return I.formatDate(ms, { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }, tz); }
@@ -107,7 +133,7 @@
 
   /* ── ネットなしで使う準備と、アプリの更新(案15・案16) ──
      state: working(準備中)・ready(できた)・failed(できなかった)・unsupported(この開き方ではできない) */
-  var offline = { state: 'unsupported' }, swapAsked = false, touched = false, swReg = null;
+  var offline = { state: 'unsupported' }, swapAsked = false, touched = false, swReg = null, started = false;
   function offlineText() { return t({ ready: 'ui.offlineReady', working: 'ui.offlineWorking', failed: 'ui.offlineFailed' }[offline.state] || 'ui.offlineNone'); }
   function setOffline(state) {
     offline.state = state;
@@ -130,20 +156,26 @@
   }
   /* 新しい版に入れかえる(開き直したとき・知らせのボタンを押したときだけ)。入れかわったら画面を読み直す */
   function swapNow(w) { swapAsked = true; try { w.postMessage({ type: 'skipWaiting' }); } catch (e) { swapAsked = false; } }
-  function checkCache() {
-    if (!window.caches || !caches.keys) { setOffline('ready'); return; }
-    caches.keys().then(function (keys) {
-      var has = false;
-      for (var i = 0; i < keys.length; i++) if (keys[i].indexOf('fukugo-') === 0) has = true;
-      setOffline(has ? 'ready' : 'failed');
-    }, function () { setOffline('failed'); });
+  /* 使っている言語の文を端末に置いてもらう(service worker に {type:'lang', code} を送る)。返事は navigator.serviceWorker の 'message' で受ける。
+     言語を変えたとき(start() がもう一度呼ばれる)も、新しい言語で送り直す。画面の言語が決まる前(started まえ)と、worker がまだ動いていないときは送らない */
+  function sendLang() {
+    if (!started || !swReg || !swReg.active || swReg.active.state !== 'activated') return;
+    var msg = { type: 'lang', code: I.lang() };
+    setOffline('working');
+    try { swReg.active.postMessage(msg); } catch (e) { setOffline('failed'); return; }
+    if (swReg.waiting) { try { swReg.waiting.postMessage(msg); } catch (e) { /* 待っている版には届かなくてもよい */ } }
+  }
+  function onSwMessage(e) {
+    var d = e && e.data;
+    if (!d || d.type !== 'lang' || d.code !== I.lang()) return;   // 今の言語の返事だけ見る
+    setOffline(d.ok ? 'ready' : 'failed');
   }
   function watchInstall(reg) {
-    if (reg.active && reg.active.state === 'activated') { checkCache(); return; }
+    if (reg.active && reg.active.state === 'activated') { sendLang(); return; }
     var w = reg.installing || reg.waiting || reg.active;
     if (!w) return;
     w.addEventListener('statechange', function () {
-      if (w.state === 'activated') checkCache();
+      if (w.state === 'activated') sendLang();
       else if (w.state === 'redundant') setOffline('failed');
     });
   }
@@ -152,6 +184,7 @@
     setOffline('working');
     var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (swapAsked) location.reload(); });
+    navigator.serviceWorker.addEventListener('message', onSwMessage);
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       swReg = reg;
       watchInstall(reg);
@@ -277,13 +310,22 @@
   }
 
   /* ── 初めて開いたときの使い方(閉じるのは最後の「わかった」だけ。設計書 2章) ── */
-  /* ── 日本語以外の端末(案18)。画面と占いの文は日本語だけなので、使い方・プライバシーの一言・「日本語だけです」の一言を、その人の言語で出す。
-     言語の文と相談先の表は core/i18n.js(I.intro・I.helpUrl)。表にない言語は英語に落ちる ── */
+  /* ── 日本語と英語以外の端末(案18)。画面と占いの文は日本語と英語だけ(READY)なので、そのほかの言語の端末には、画面は英語で出し、
+     使い方・プライバシーの一言・「いまは日本語と英語だけ」の一言を、その人の言語で出す(案内 introDialog と、はじめの画面の上の小さな箱 langNote)。
+     言語の文と相談先の表は core/i18n.js(I.intro・I.helpUrl)。表にない言語は英語に落ちる。
+     ・日本語(設定で選んだ人も、日本語の端末も): 何も出さない。
+     ・英語(設定で選んだ人も、英語の端末も): 案内はふつうの使い方(guide)を英語で出す。小さな箱は、相談先のリンクと「案内をもう一度」だけ(langNow の一言は出さない)。
+     ・READY に無い言語(中国語など。設定では選べないので、端末の言語のとき): 上の案内と箱を、その人の言語で。 ── */
   function foreignLang() {
     var s = Store.settings().lang;
-    if (s === 'ja') return null;   // 設定で日本語を選んだ人には出さない
-    var code = s || I.detect(navigator.languages || [navigator.language]);
-    return code === 'ja' ? null : code;
+    if (s && READY.indexOf(s) >= 0) return null;   // 設定で日本語か英語を選んだ人には出さない
+    var list = navigator.languages || [navigator.language], dev = null, i, c;
+    for (i = 0; i < list.length && !dev; i++) {
+      c = String(list[i] || '').toLowerCase().split('-')[0];
+      if (I.CODES.indexOf(c) >= 0) dev = c;
+    }
+    if (dev && READY.indexOf(dev) >= 0) return null;   // 端末の言語が日本語か英語
+    return dev || 'en';   // 12言語に無い言語(表の無い言語)は、英語の案内に落ちる
   }
   function introDialog(code) {
     var X = I.intro(code), shown = I.hasIntro(code) ? code : 'en';
@@ -294,7 +336,7 @@
     document.body.appendChild(ov);
     ov.innerHTML = '<div class="guide-card panel" lang="' + esc(shown) + '"><h2>' + O.headStar() + esc(X.title) + O.headStar() + '</h2>' +
       '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(X.privacy) + '</p></div>' +
-      '<p>' + esc(X.usage) + '</p><p class="intro-ja">' + esc(X.jaOnly) + '</p>' + introHelp(code, X) +
+      '<p>' + esc(X.usage) + '</p><p class="intro-ja">' + esc(X.langNow) + '</p>' + introHelp(code, X) +
       '<div class="guide-btns"><button class="btn" id="gNext" type="button">' + esc(X.ok) + '</button></div></div>';
     frameAll(ov);
     on($('gNext'), 'click', function () {
@@ -306,15 +348,18 @@
   function introHelp(code, X) {
     return '<p class="intro-help">' + esc(X.help) + '</p><p class="intro-link"><a class="btn sub" href="' + esc(I.helpUrl(code, 'list')) + '" target="_blank" rel="noopener noreferrer">' + esc(X.helpLabel) + '</a></p>';
   }
-  /* はじめの画面の上に、日本語だけだという一言と、相談先へのリンクを小さく置く(日本語以外の端末だけ) */
+  /* はじめの画面の上に、相談先へのリンクと「案内をもう一度」を小さく置く(日本語以外のときだけ)。
+     READY に無い言語の端末(画面は英語)には、「いまは日本語と英語だけ」の一言(langNow)も、その人の言語で添える。英語のときは一言を出さない */
   function langNote(main) {
-    var code = foreignLang();
-    if (!code || !main || main.querySelector('.lang-note')) return;
+    var code = foreignLang(), cur = I.lang();
+    if (!code && cur === 'ja') return;
+    if (!main || main.querySelector('.lang-note')) return;
+    if (!code) code = cur;   // 画面の言語が READY の日本語以外(英語): 一言なし
     var X = I.intro(code), shown = I.hasIntro(code) ? code : 'en';
     var box = document.createElement('section');
     box.className = 'panel lang-note';
     box.setAttribute('lang', shown);
-    box.innerHTML = '<p class="intro-ja">' + esc(X.jaOnly) + '</p>' + introHelp(code, X) +
+    box.innerHTML = (foreignLang() ? '<p class="intro-ja">' + esc(X.langNow) + '</p>' : '') + introHelp(code, X) +
       '<p class="intro-again"><button type="button" class="link-btn" id="introAgain">' + esc(X.again) + '</button></p>';
     main.insertBefore(box, main.firstChild);
     frameAll(box);
@@ -355,11 +400,12 @@
   }
 
   /* ── 言語 ── */
+  /* 設定で選んだ言語が READY ならそれ。設定が無ければ、端末の言語が日本語なら日本語・READY にあればその言語・どちらでもなければ英語(日本語ではなく英語に落とす) */
   function pickLang() {
     var s = Store.settings().lang;
-    var code = s || I.detect(navigator.languages || [navigator.language]);
-    if (READY.indexOf(code) < 0) code = READY[0];
-    return code;
+    if (s && READY.indexOf(s) >= 0) return s;
+    var code = I.detect(navigator.languages || [navigator.language]);
+    return READY.indexOf(code) >= 0 ? code : 'en';
   }
   function start() {
     if (Snd) Snd.configure(Store.settings());
@@ -372,13 +418,15 @@
       route();
       guide(false);
       flushUi();
+      started = true;
+      sendLang();   // 言語を変えたときも、新しい言語の文を端末に置いてもらう
     });
   }
 
   window.FukugoApp = {
     VERSION: VERSION, ORDER: ORDER, READY: READY, views: views,
     esc: esc, pad2: pad2, reduced: reduced, $: $, on: on, all: all, panel: panel, frameAll: frameAll, privacyNote: privacyNote, backBottom: backBottom,
-    methodName: methodName, engine: engine, methods: methods, fmtDate: fmtDate, fmtDateTime: fmtDateTime, periodLabel: periodLabel,
+    methodName: methodName, engine: engine, methods: methods, methodReady: methodReady, modeReady: modeReady, qtarotReady: qtarotReady, comboReady: comboReady, langOnlyView: langOnlyView, fmtDate: fmtDate, fmtDateTime: fmtDateTime, periodLabel: periodLabel,
     safeBack: safeBack, backArg: backArg, addResult: addResult, getItem: getItem, readOnlyHistory: readOnlyHistory,
     toast: toast, go: go, route: route, guide: guide, foreignLang: foreignLang, start: start,
     applyTextSize: applyTextSize, offlineText: offlineText, offlineState: function () { return offline.state; }, setOffline: setOffline

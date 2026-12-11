@@ -171,7 +171,12 @@
   function showStrong(proceed) {
     var slot = $('strongSlot');
     if (!slot) { proceed(); return; }
-    slot.innerHTML = '<div class="strong-box" role="group"><p class="ask-msg">' + esc(t('qtarot.n.strong')) + '</p>' + (A.askHelpLink ? A.askHelpLink('mamoru') : '') +
+    /* 日本語は qtarot の一言と国の窓口。qtarot の文が無い言語(英語)は、画面の文(ui)の一言と、世界の窓口の一覧へのリンク */
+    var jaMsg = A.qtarotReady ? A.qtarotReady() : true;
+    var msg = jaMsg ? esc(t('qtarot.n.strong')) : esc(t('ui.strongMsg'));
+    var link = jaMsg ? (A.askHelpLink ? A.askHelpLink('mamoru') : '') :
+      '<p class="ask-help"><a class="btn sub" href="' + esc(I.helpUrl(I.lang(), 'list')) + '" target="_blank" rel="noopener noreferrer">' + esc(t('ui.strongLink')) + '</a></p><p class="note center">' + esc(t('ui.strongLinkNote')) + '</p>';
+    slot.innerHTML = '<div class="strong-box" role="group"><p class="ask-msg">' + msg + '</p>' + link +
       '<p class="ask-msg">' + esc(t('ui.strongAfter')) + '</p>' +
       '<div class="ask-btns"><button type="button" class="btn" id="strongGo">' + esc(t('ui.strongGo')) + '</button><button type="button" class="btn sub" id="strongClose">' + esc(t('ui.strongClose')) + '</button></div></div>';
     on($('strongGo'), 'click', function () { slot.innerHTML = ''; proceed(); });
@@ -183,7 +188,9 @@
   A.views.m = function (main, args, alive) {
     var id = args[0], eng = A.engine(id);
     if (!eng) { A.go('#/'); return; }
+    var modes = eng.modes.filter(function (m) { return A.modeReady(id, m); });   // いまの言語で文がそろっている占い方だけ
     var mode = args[1] && eng.modes.indexOf(args[1]) >= 0 ? args[1] : eng.modes[0];
+    if (!modes.length || !A.modeReady(id, mode)) { A.langOnlyView(main); return; }   // 文が無い占い・占い方を直接開いたときは、結果や入力の代わりに一言
     /* 占い方によっては、もう一つの文の部分も使う(タロットの「問いを書いて占う」は qtarot) */
     var parts = eng.partsFor ? eng.partsFor(mode) : [id];
     return I.need(parts).then(function () { return eng.load ? eng.load(ctxOf(null)) : null; }).then(function () {
@@ -192,9 +199,9 @@
       var last = lastInputs()[id + '|' + mode] || {};
       var profs = Prof.list();
       var tabs = '';
-      if (eng.modes.length > 1) {
+      if (modes.length > 1) {
         tabs = '<div class="tabs" role="tablist">';
-        eng.modes.forEach(function (m) { tabs += '<a role="tab" class="tab' + (m === mode ? ' on' : '') + '" href="#/m/' + id + '/' + m + '"' + (m === mode ? ' aria-selected="true"' : '') + '>' + esc(tt(id + '.lab.mode_' + m, m)) + '</a>'; });
+        modes.forEach(function (m) { tabs += '<a role="tab" class="tab' + (m === mode ? ' on' : '') + '" href="#/m/' + id + '/' + m + '"' + (m === mode ? ' aria-selected="true"' : '') + '>' + esc(tt(id + '.lab.mode_' + m, m)) + '</a>'; });
         tabs += '</div>';
       }
       var body = '';

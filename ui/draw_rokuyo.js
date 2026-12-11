@@ -79,7 +79,7 @@
       for (j = 0; j < mo.days[0].wd; j++) s += '<div class="ry-cell ry-blank"></div>';
       for (j = 0; j < mo.days.length; j++) {
         var d = mo.days[j];
-        s += '<div class="ry-cell ' + cls(d.idx) + '"><span class="ry-d">' + T.esc(d.d) + '</span><span class="ry-n">' + T.esc(T.t('rokuyo.lab.name_' + d.idx)) + '</span>' +
+        s += '<div class="ry-cell ' + cls(d.idx) + '"><span class="ry-d">' + T.esc(d.d) + '</span><span class="ry-n">' + T.esc(T.t('rokuyo.lab.cal_' + d.idx)) + '</span>' +
           (hasJu(d) ? '<span class="ry-j">' + T.esc(T.t('rokuyo.lab.ju_' + d.ju)) + '</span>' : '') + '<span class="ry-ms">' + marksHtml(d, T) + '</span></div>';
       }
       s += '</div></div>';

@@ -1,9 +1,12 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
-   ・アプリのファイル 172 個(16.95 MB)を端末に置き、2回目からは通信なしで動く。
+   ・アプリの本体 157 個(8.91 MB)は、install で端末に全部置く。2回目からは通信なしで動く。
+   ・言語の文(LANGFILES。2 言語・全部で 9.89 MB)は、使っている言語のぶんだけ置く。画面が {type:'lang', code} を送ると、その言語を足して {type:'lang', code, ok} を返す。
+     更新のときは、古い置き場に置いてあった言語を新しい置き場に引きつぐ(使っていた言語はネットなしで使えるまま)。
+     置き場に無い i18n/ のファイルをネットから取れたときは、その場で置き場に足す。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。
    ・新しい版は、準備ができても使っている途中では入れかえない(待機のまま)。入れかわるのは、開き直したときか、画面の「いま開き直す」を押したとき(画面が 'skipWaiting' を送る)。 */
 'use strict';
-var CACHE = 'fukugo-0.6.0-6398e22b3a';
+var CACHE = 'fukugo-0.7.0-21ab2b8ce0';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
@@ -139,21 +142,6 @@ var FILES = ["./",
   "data/seimei.json",
   "data/sukuyo.json",
   "data/tarot_tone.json",
-  "i18n/en/koyomi.json",
-  "i18n/en/ui.json",
-  "i18n/ja/astrology.json",
-  "i18n/ja/blood.json",
-  "i18n/ja/combo.json",
-  "i18n/ja/dream.json",
-  "i18n/ja/iching.json",
-  "i18n/ja/koyomi.json",
-  "i18n/ja/qtarot.json",
-  "i18n/ja/rokuyo.json",
-  "i18n/ja/seimei.json",
-  "i18n/ja/shichu.json",
-  "i18n/ja/sukuyo.json",
-  "i18n/ja/tarot.json",
-  "i18n/ja/ui.json",
   "manifest.webmanifest",
   "ui/app.js",
   "ui/ask.js",
@@ -177,14 +165,47 @@ var FILES = ["./",
   "ui/sound.js",
   "ui/views.js",
   "vendor/astronomy.browser.min.js"];
+var LANGFILES = {
+  "en": ["i18n/en/astrology.json","i18n/en/blood.json","i18n/en/combo.json","i18n/en/iching.json","i18n/en/koyomi.json","i18n/en/rokuyo.json","i18n/en/shichu.json","i18n/en/sukuyo.json","i18n/en/tarot.json","i18n/en/ui.json"],
+  "ja": ["i18n/ja/astrology.json","i18n/ja/blood.json","i18n/ja/combo.json","i18n/ja/dream.json","i18n/ja/iching.json","i18n/ja/koyomi.json","i18n/ja/qtarot.json","i18n/ja/rokuyo.json","i18n/ja/seimei.json","i18n/ja/shichu.json","i18n/ja/sukuyo.json","i18n/ja/tarot.json","i18n/ja/ui.json"]
+};
+/* 言語 code の文のうち、置き場に無いものだけを足す。足せたら true(知らない言語は false) */
+function ensureLang(code) {
+  if (!Object.prototype.hasOwnProperty.call(LANGFILES, code)) return Promise.resolve(false);
+  var want = LANGFILES[code];
+  return caches.open(CACHE).then(function (c) {
+    return Promise.all(want.map(function (f) { return c.match(f).then(function (hit) { return hit ? null : f; }); })).then(function (miss) {
+      miss = miss.filter(function (f) { return f; });
+      return miss.length ? c.addAll(miss) : null;
+    });
+  }).then(function () { return true; }, function () { return false; });
+}
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));   // すぐには切りかえない(使っている途中で入れかえない)
+  /* 本体を全部置く。そのあと、古い置き場に ui.json があった言語(使っていた言語)も置く。どちらかが失敗したら install も失敗(全部そろうか何もしないか) */
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(FILES).then(function () { return caches.keys(); }).then(function (keys) {
+      var olds = keys.filter(function (k) { return k.indexOf('fukugo-') === 0 && k !== CACHE; });
+      return Promise.all(Object.keys(LANGFILES).map(function (code) {
+        return Promise.all(olds.map(function (k) { return caches.open(k).then(function (oc) { return oc.match('i18n/' + code + '/ui.json'); }); })).then(function (hits) {
+          return hits.some(function (h) { return !!h; }) ? LANGFILES[code] : [];
+        });
+      })).then(function (lists) {
+        var add = [];
+        lists.forEach(function (l) { add = add.concat(l); });
+        return add.length ? c.addAll(add) : null;
+      });
+    });
+  }));   // すぐには切りかえない(使っている途中で入れかえない)
 });
 self.addEventListener('message', function (e) {
   var d = e.data;
   if (!d) return;
   if (d.type === 'skipWaiting') self.skipWaiting();                                                 // 画面の「いま開き直す」
   else if (d.type === 'version' && e.source) e.source.postMessage({ type: 'version', cache: CACHE }); // 試験と確認用
+  else if (d.type === 'lang' && e.source) {                                                         // 使う言語の文を置く
+    var src = e.source, code = d.code;
+    e.waitUntil(ensureLang(code).then(function (ok) { src.postMessage({ type: 'lang', code: code, ok: ok }); }));
+  }
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -196,11 +217,16 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   // 外のアドレスには手を出さない(そもそも CSP で読めない)
+  var i18nBase = new URL('./i18n/', self.location.href).pathname;
   e.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
       if (req.mode === 'navigate') return c.match('./').then(function (top) { return top || fetch(req); });
-      return fetch(req);
+      return fetch(req).then(function (res) {
+        /* 置き場に無かった言語の文が取れたら、置き場に足す(次からはネットなしで読める) */
+        if (res && res.ok && url.pathname.indexOf(i18nBase) === 0) e.waitUntil(c.put(req, res.clone()).catch(function () { /* 置けなくても返す */ }));
+        return res;
+      });
     });
   }));
 });
