@@ -6,17 +6,17 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.7.0';
+  var VERSION = '0.8.0';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
   /* 文がそろっている言語(日本語と英語。第4段で残りの10言語) */
-  var READY = ['ja', 'en'];
+  var READY = ['ja', 'en', 'zh'];
   /* 言語ごとの、占いのそろい具合。
-     NO_METHOD: その言語では文が無い占い(英語は夢占いと姓名判断)。はじめの画面では押せない札にして「準備中」を添え、
+     NO_METHOD: その言語では文が無い占い(英語と中国語は夢占いと姓名判断)。はじめの画面では押せない札にして「準備中」を添え、
        その占いを含む組み合わせは出さず、直接開いたときや履歴から開いたときは「いまは日本語だけ」の一言を出す。
      NO_QTAROT: タロットの「問いを書く」(ask)と「動物の気持ち」(animal)が使う qtarot の文が無い言語。この2つの占い方は、その言語では出さない。 */
-  var NO_METHOD = { en: ['dream', 'seimei'] };
-  var NO_QTAROT = { en: true };
+  var NO_METHOD = { en: ['dream', 'seimei'], zh: ['dream', 'seimei'] };
+  var NO_QTAROT = { en: true, zh: true };
   var QTAROT_MODES = ['ask', 'animal'];
   var t = I.t;
 
@@ -310,21 +310,21 @@
   }
 
   /* ── 初めて開いたときの使い方(閉じるのは最後の「わかった」だけ。設計書 2章) ── */
-  /* ── 日本語と英語以外の端末(案18)。画面と占いの文は日本語と英語だけ(READY)なので、そのほかの言語の端末には、画面は英語で出し、
+  /* ── 日本語・英語・中国語(READY)以外の端末(案18)。画面と占いの文は READY の言語だけなので、そのほかの言語の端末には、画面は英語で出し、
      使い方・プライバシーの一言・「いまは日本語と英語だけ」の一言を、その人の言語で出す(案内 introDialog と、はじめの画面の上の小さな箱 langNote)。
      言語の文と相談先の表は core/i18n.js(I.intro・I.helpUrl)。表にない言語は英語に落ちる。
      ・日本語(設定で選んだ人も、日本語の端末も): 何も出さない。
      ・英語(設定で選んだ人も、英語の端末も): 案内はふつうの使い方(guide)を英語で出す。小さな箱は、相談先のリンクと「案内をもう一度」だけ(langNow の一言は出さない)。
-     ・READY に無い言語(中国語など。設定では選べないので、端末の言語のとき): 上の案内と箱を、その人の言語で。 ── */
+     ・READY に無い言語(ヒンディー語など。設定では選べないので、端末の言語のとき): 上の案内と箱を、その人の言語で。 ── */
   function foreignLang() {
     var s = Store.settings().lang;
-    if (s && READY.indexOf(s) >= 0) return null;   // 設定で日本語か英語を選んだ人には出さない
+    if (s && READY.indexOf(s) >= 0) return null;   // 設定で READY の言語を選んだ人には出さない
     var list = navigator.languages || [navigator.language], dev = null, i, c;
     for (i = 0; i < list.length && !dev; i++) {
       c = String(list[i] || '').toLowerCase().split('-')[0];
       if (I.CODES.indexOf(c) >= 0) dev = c;
     }
-    if (dev && READY.indexOf(dev) >= 0) return null;   // 端末の言語が日本語か英語
+    if (dev && READY.indexOf(dev) >= 0) return null;   // 端末の言語が READY の言語
     return dev || 'en';   // 12言語に無い言語(表の無い言語)は、英語の案内に落ちる
   }
   function introDialog(code) {
@@ -349,7 +349,7 @@
     return '<p class="intro-help">' + esc(X.help) + '</p><p class="intro-link"><a class="btn sub" href="' + esc(I.helpUrl(code, 'list')) + '" target="_blank" rel="noopener noreferrer">' + esc(X.helpLabel) + '</a></p>';
   }
   /* はじめの画面の上に、相談先へのリンクと「案内をもう一度」を小さく置く(日本語以外のときだけ)。
-     READY に無い言語の端末(画面は英語)には、「いまは日本語と英語だけ」の一言(langNow)も、その人の言語で添える。英語のときは一言を出さない */
+     READY に無い言語の端末(画面は英語)には、「いまは日本語・英語・中国語だけ」の一言(langNow)も、その人の言語で添える。英語・中国語のときは一言を出さない */
   function langNote(main) {
     var code = foreignLang(), cur = I.lang();
     if (!code && cur === 'ja') return;
@@ -412,7 +412,8 @@
     applyTextSize(Store.settings().textSize);
     var code = pickLang();
     return I.use(code, ['ui', 'koyomi']).then(function () {
-      document.documentElement.lang = I.lang();
+      /* 中国語は zh-CN と書く(端末がこの印で簡体字の字形のフォントを選ぶ。CSS は :lang(zh) で当てる) */
+      document.documentElement.lang = I.lang() === 'zh' ? 'zh-CN' : I.lang();
       document.title = t('ui.appName');
       shell();
       route();

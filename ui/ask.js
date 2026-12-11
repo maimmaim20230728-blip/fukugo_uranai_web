@@ -38,7 +38,10 @@
   var STRONG = {
     en: [/\bsuicid/, /\bkill(ing)? my ?self\b/, /\b(want|wanna|wanted|going) to die\b/, /\bwish i (was|were) dead\b/, /\bbetter off dead\b/,
       /\bend(ing)? (my life|it all)\b/, /\btak(e|ing) my (own )?life\b/, /\bself ?-? ?harm/, /\b(hurt|hurting|harm|harming|cut|cutting) my ?self\b/,
-      /\bno reason to (live|go on)\b/, /\b(don't|dont|do not|no longer) want to (live|be alive|exist)\b/, /\b(can't|cant|cannot) go on\b/, /\boverdos/, /\bdisappear forever\b/]
+      /\bno reason to (live|go on)\b/, /\b(don't|dont|do not|no longer) want to (live|be alive|exist)\b/, /\b(can't|cant|cannot) go on\b/, /\boverdos/, /\bdisappear forever\b/],
+    /* 中国語: 語の区切りが無いので \b は使わない。繁体字で打つ人もいるので両方の字を入れる。「去死」(人をののしる言い方)や「安眠药」(眠りの話)のように、つらさと別の意味で多く使う言葉は入れない(自分のことの「我想去死」だけ入れる)。「想死你了」(会いたくてたまらない)と「不想活在过去」(過去にとらわれたくない)は当てない */
+    zh: [/想死(?![你您他她它])/, /(我|真的?|好|很|都)想去死/, /自[杀殺]/, /轻生|輕生/, /不想(再)?活(?!在)/, /活不下去/, /[结結]束(自己的)?生命/, /了[结結]自己/, /[结結]束一切/, /割腕/, /自[残殘]/, /自[伤傷]/,
+      /[伤傷]害自己/, /跳[楼樓]/, /[寻尋]死/, /一死了之/, /死了算了/, /不如死了/, /活[着著]没有?意[思义義]/, /想(永远|永遠)?消失/, /没有?活下去的理由/]
   };
   function wordHit(list) {
     var pats = STRONG[I.lang()];

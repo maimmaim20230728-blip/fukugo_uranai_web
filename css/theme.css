@@ -24,6 +24,11 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; font-size: 100%; }
 /* 文字の大きさ(設定)。文字は rem で決めてあるので、ここを変えると全体が同じ割合で大きくなる(ふつう=端末の標準) */
+/* 中国語(簡体字): 日本の字形のフォントを先に並べると、同じ字でも形が日本式になるので、中国本土の字形のフォントを先にする */
+html:lang(zh) {
+  --serif: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "Noto Serif", Georgia, serif;
+  --sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans", Roboto, sans-serif;
+}
 html[data-ts="large"] { font-size: 125%; }
 html[data-ts="xlarge"] { font-size: 150%; }
 body {

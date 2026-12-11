@@ -19,7 +19,9 @@
   /* 宿の字。輪とカレンダーの小さな升には、言語によらずこの字を出す(英語などでは読みが重なる宿があり、字なら見分けられる)。
      日本語の名前(sukuyo.lab.sN)はこの字と同じなので、日本語の見た目は変わらない */
   var GLYPH = ['角', '亢', '氐', '房', '心', '尾', '箕', '斗', '女', '虛', '危', '室', '壁', '奎', '婁', '胃', '昴', '畢', '觜', '參', '井', '鬼', '柳', '星', '張', '翼', '軫'];
-  function glyph(i) { return GLYPH[i] || ''; }
+  /* 中国語(簡体字)の画面では、中国本土の字の形で出す(虛→虚・婁→娄・畢→毕・參→参・張→张・軫→轸) */
+  var GLYPH_ZH = ['角', '亢', '氐', '房', '心', '尾', '箕', '斗', '女', '虚', '危', '室', '壁', '奎', '娄', '胃', '昴', '毕', '觜', '参', '井', '鬼', '柳', '星', '张', '翼', '轸'];
+  function glyph(i, T) { return ((T && T.I && T.I.lang && T.I.lang() === 'zh') ? GLYPH_ZH : GLYPH)[i] || ''; }
   /* 名前と「宿」のあいだ(日本語と中国語は空けない) */
   function sufSep(T) { return T.I && T.I.sentSep ? T.I.sentSep() : ''; }
   var TOP = { ei: 1, shin: 1 }, GOOD = { an: 1, sei: 1, yu: 1 }, QUIET = { mei: 1, gyo: 1, tai: 1 };
@@ -55,10 +57,10 @@
       if (i === a && i === b) s += '<circle class="sk-mark sk-mark-ab" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
       else if (i === a) s += '<circle class="sk-mark sk-mark-a" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
       else if (i === b) s += '<circle class="sk-mark sk-mark-b" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
-      s += '<text class="sk-sn' + (i === a ? ' sk-sn-a' : i === b ? ' sk-sn-b' : '') + '" x="' + f1(o.x) + '" y="' + f1(o.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(i)) + '</text>' +
+      s += '<text class="sk-sn' + (i === a ? ' sk-sn-a' : i === b ? ' sk-sn-b' : '') + '" x="' + f1(o.x) + '" y="' + f1(o.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(i, T)) + '</text>' +
         '<text class="sk-rn ' + (pairMode ? neutralCls(rel) : relCls(rel)) + '" x="' + f1(n.x) + '" y="' + f1(n.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(T.t(K + 'lab.rn_' + rel)) + '</text>';
     }
-    s += '<text class="sk-center" x="' + cx + '" y="' + cy + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(a)) + '</text>';
+    s += '<text class="sk-center" x="' + cx + '" y="' + cy + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(a, T)) + '</text>';
     return s + '</svg>';
   }
 
@@ -112,7 +114,7 @@
       for (j = 0; j < mo.days[0].wd; j++) s += '<div class="sk-cell sk-blank"></div>';
       for (j = 0; j < mo.days.length; j++) {
         var d = mo.days[j];
-        s += '<div class="sk-cell ' + relCls(d.rel) + '"><span class="sk-d">' + T.esc(d.d) + '</span><span class="sk-s">' + T.esc(glyph(d.star)) + '</span><span class="sk-n">' + T.esc(T.t(K + 'lab.rn_' + d.rel)) + '</span></div>';
+        s += '<div class="sk-cell ' + relCls(d.rel) + '"><span class="sk-d">' + T.esc(d.d) + '</span><span class="sk-s">' + T.esc(glyph(d.star, T)) + '</span><span class="sk-n">' + T.esc(T.t(K + 'lab.rn_' + d.rel)) + '</span></div>';
       }
       s += '</div></div>';
     }
