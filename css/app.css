@@ -274,6 +274,11 @@ html[data-ts="xlarge"] .panel h2 { font-size: 1rem; }
 
 /* 日本語以外の端末への、はじめの案内(0.5.6) */
 .guide.intro .guide-card p.intro-ja { color: var(--gold-soft); }
+/* はじめの画面のいちばん上の言語の切りかえ(0.10.1)。設定と同じチップを、地球のしるしのとなりに中央で並べる */
+.lang-bar { margin: 4px 0 10px; }
+.lang-bar .lang-chips { -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
+.lang-bar .lang-globe { -webkit-flex-shrink: 0; flex-shrink: 0; width: 24px; height: 24px; margin: 0 4px; color: var(--gold); }
+.lang-bar .chip { padding: 8px 12px; }
 .lang-note { margin: 10px 0 14px; padding: 16px 18px 10px; }
 .lang-note p { margin: 0 0 8px; font-size: 0.9375rem; }
 .lang-note .intro-ja { color: var(--gold-soft); }

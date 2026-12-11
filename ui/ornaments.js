@@ -60,6 +60,12 @@
       '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5 V7.5 a4 4 0 0 1 8 0 V10.5"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/><path d="M12 16.3 V18"/></svg>';
   }
 
+  /* 地球のしるし(はじめの画面の言語の切りかえ。0.10.1) */
+  function globe(cls) {
+    return '<svg class="' + (cls || 'globe') + '" ' + NS + ' viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12 H20.5"/><path d="M12 3.5 C9 6.2 9 17.8 12 20.5"/><path d="M12 3.5 C15 6.2 15 17.8 12 20.5"/><path d="M5.2 7.5 H18.8 M5.2 16.5 H18.8"/></svg>';
+  }
+
   /* 9つの占いの紋(設計書 3-1) */
   function star4(x, y, r) {
     var k = r * 0.28;
@@ -125,5 +131,5 @@
     return '<svg ' + NS + ' viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + EMBLEM[name]() + '</svg>';
   }
 
-  return { corner: corner, frame: frame, divider: divider, headStar: headStar, lock: lock, emblem: emblem, EMBLEMS: ORDER };
+  return { corner: corner, frame: frame, divider: divider, headStar: headStar, lock: lock, globe: globe, emblem: emblem, EMBLEMS: ORDER };
 });

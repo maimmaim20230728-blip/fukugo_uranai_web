@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.10.0';
+  var VERSION = '0.10.1';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
   /* 文がそろっている言語(日本語・英語・中国語・ヒンディー語・ロシア語。残りの7言語は順に足す) */
@@ -268,7 +268,7 @@
     main.innerHTML = '<p class="loading">' + esc(t('ui.loading')) + '</p>';
     Promise.resolve().then(function () { return v(main, r.args, function () { return seq === routeSeq; }); }).then(function () {
       if (seq !== routeSeq) return;
-      if (isHome) langNote(main);
+      if (isHome) { langNote(main); langBar(main); }
       frameAll(main);
       window.scrollTo(0, isHome ? homeY : 0);   // はじめの画面は、さっき見ていた位置に戻す
     }, function (e) {
@@ -364,6 +364,32 @@
     main.insertBefore(box, main.firstChild);
     frameAll(box);
     on($('introAgain'), 'click', function () { guide(true); });
+  }
+
+  /* はじめの画面のいちばん上に、読める言語を並べる(0.10.1。ヒロさん「言語切り替えは設定の中だと日本人しかわからないので、TOPページに直接切り替えボタン置いて」)。
+     設定と同じチップで、名前はそれぞれの言語で書く(どの言語の人にも自分の言葉が見つかるように)。押したら設定と同じく保存して作り直す。準備中の言語は設定のほうだけに出す */
+  function langBar(main) {
+    if (!main || main.querySelector('.lang-bar')) return;
+    var cur = I.lang(), h = '';
+    I.LANGS.forEach(function (l) {
+      if (READY.indexOf(l.code) < 0) return;
+      h += '<button type="button" class="chip' + (l.code === cur ? ' on' : '') + '" data-v="' + esc(l.code) + '" lang="' + esc(l.code === 'zh' ? 'zh-CN' : l.code) + '"' +
+        (l.code === cur ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(l.name) + '</button>';
+    });
+    var bar = document.createElement('nav');
+    bar.className = 'lang-bar';
+    bar.setAttribute('aria-label', t('ui.sLang') + (cur === 'en' ? '' : ' / Language'));
+    bar.innerHTML = '<div class="chips lang-chips">' + O.globe('lang-globe') + h + '</div>';
+    main.insertBefore(bar, main.firstChild);
+    on(bar, 'click', function (e) {
+      var c = e.target; while (c && c !== bar && !(c.classList && c.classList.contains('chip'))) c = c.parentNode;
+      if (!c || c === bar) return;
+      var v = c.getAttribute('data-v');
+      if (v === I.lang()) return;
+      Store.setSetting('lang', v);
+      homeY = 0;
+      start();
+    });
   }
 
   function guide(force) {

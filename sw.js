@@ -6,7 +6,7 @@
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。
    ・新しい版は、準備ができても使っている途中では入れかえない(待機のまま)。入れかわるのは、開き直したときか、画面の「いま開き直す」を押したとき(画面が 'skipWaiting' を送る)。 */
 'use strict';
-var CACHE = 'fukugo-0.10.0-685d0f9812';
+var CACHE = 'fukugo-0.10.1-8ba64318fa';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
