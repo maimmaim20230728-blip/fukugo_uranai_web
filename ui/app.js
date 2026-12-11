@@ -6,17 +6,17 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.9.0';
+  var VERSION = '0.10.0';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
-  /* 文がそろっている言語(日本語・英語・中国語・ヒンディー語。残りの8言語は順に足す) */
-  var READY = ['ja', 'en', 'zh', 'hi'];
+  /* 文がそろっている言語(日本語・英語・中国語・ヒンディー語・ロシア語。残りの7言語は順に足す) */
+  var READY = ['ja', 'en', 'zh', 'hi', 'ru'];
   /* 言語ごとの、占いのそろい具合。
-     NO_METHOD: その言語では文が無い占い(英語・中国語・ヒンディー語は夢占いと姓名判断)。はじめの画面では押せない札にして「準備中」を添え、
+     NO_METHOD: その言語では文が無い占い(英語・中国語・ヒンディー語・ロシア語は夢占いと姓名判断)。はじめの画面では押せない札にして「準備中」を添え、
        その占いを含む組み合わせは出さず、直接開いたときや履歴から開いたときは「いまは日本語だけ」の一言を出す。
      NO_QTAROT: タロットの「問いを書く」(ask)と「動物の気持ち」(animal)が使う qtarot の文が無い言語。この2つの占い方は、その言語では出さない。 */
-  var NO_METHOD = { en: ['dream', 'seimei'], zh: ['dream', 'seimei'], hi: ['dream', 'seimei'] };
-  var NO_QTAROT = { en: true, zh: true, hi: true };
+  var NO_METHOD = { en: ['dream', 'seimei'], zh: ['dream', 'seimei'], hi: ['dream', 'seimei'], ru: ['dream', 'seimei'] };
+  var NO_QTAROT = { en: true, zh: true, hi: true, ru: true };
   var QTAROT_MODES = ['ask', 'animal'];
   var t = I.t;
 
@@ -349,7 +349,7 @@
     return '<p class="intro-help">' + esc(X.help) + '</p><p class="intro-link"><a class="btn sub" href="' + esc(I.helpUrl(code, 'list')) + '" target="_blank" rel="noopener noreferrer">' + esc(X.helpLabel) + '</a></p>';
   }
   /* はじめの画面の上に、相談先へのリンクと「案内をもう一度」を小さく置く(日本語以外のときだけ)。
-     READY に無い言語の端末(画面は英語)には、「いまは日本語・英語・中国語・ヒンディー語だけ」の一言(langNow)も、その人の言語で添える。READY の言語のときは一言を出さない */
+     READY に無い言語の端末(画面は英語)には、「いまは日本語・英語・中国語・ヒンディー語・ロシア語だけ」の一言(langNow)も、その人の言語で添える。READY の言語のときは一言を出さない */
   function langNote(main) {
     var code = foreignLang(), cur = I.lang();
     if (!code && cur === 'ja') return;

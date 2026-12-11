@@ -41,14 +41,14 @@
     var title = I.formatDate(b.start, { year: 'numeric', month: 'long' }, tz);
 
     var lead = S.count === 0 ? 'ui.reviewLead0' : S.count <= 3 ? 'ui.reviewLead1' : S.count <= 10 ? 'ui.reviewLead2' : 'ui.reviewLead3';
-    var body = '<div class="score"><div class="score-num"><span class="n">' + esc(I.formatNumber(S.count)) + '</span><span class="of">' + esc(t('ui.reviewTimes')) + '</span></div>' +
+    var body = '<div class="score"><div class="score-num"><span class="n">' + esc(I.formatNumber(S.count)) + '</span><span class="of">' + esc(I.tn('ui.reviewTimes', S.count)) + '</span></div>' +
       '<p class="score-way">' + esc(t(lead)) + '</p></div>';
 
     if (S.count) {
       var top = S.top.map(kindName);
       body += '<h3 class="sub-h">' + esc(t('ui.reviewKindsHeading')) + '</h3>' +
         '<p>' + esc(S.top.length === 1 ? t('ui.reviewTop', { name: top[0], n: S.kinds[0].n }) : t('ui.reviewTopTie', { names: top.join(t('ui.listSep')), n: S.kinds[0].n })) + '</p><ul class="rv-kinds">';
-      S.kinds.forEach(function (k) { body += '<li><span class="rv-kn">' + esc(kindName(k.kind)) + '</span><span class="rv-kc">' + esc(t('ui.reviewCountOf', { n: k.n })) + '</span></li>'; });
+      S.kinds.forEach(function (k) { body += '<li><span class="rv-kn">' + esc(kindName(k.kind)) + '</span><span class="rv-kc">' + esc(I.tn('ui.reviewCountOf', k.n, { n: k.n })) + '</span></li>'; });
       body += '</ul>';
       if (S.scores.length) {
         body += '<h3 class="sub-h">' + esc(t('ui.reviewFlowHeading')) + '</h3>' + flowSvg(S.scores, tz) +

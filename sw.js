@@ -1,12 +1,12 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
    ・アプリの本体 157 個(8.92 MB)は、install で端末に全部置く。2回目からは通信なしで動く。
-   ・言語の文(LANGFILES。4 言語・全部で 15.42 MB)は、使っている言語のぶんだけ置く。画面が {type:'lang', code} を送ると、その言語を足して {type:'lang', code, ok} を返す。
+   ・言語の文(LANGFILES。5 言語・全部で 18.43 MB)は、使っている言語のぶんだけ置く。画面が {type:'lang', code} を送ると、その言語を足して {type:'lang', code, ok} を返す。
      更新のときは、古い置き場に置いてあった言語を新しい置き場に引きつぐ(使っていた言語はネットなしで使えるまま)。
      置き場に無い i18n/ のファイルをネットから取れたときは、その場で置き場に足す。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。
    ・新しい版は、準備ができても使っている途中では入れかえない(待機のまま)。入れかわるのは、開き直したときか、画面の「いま開き直す」を押したとき(画面が 'skipWaiting' を送る)。 */
 'use strict';
-var CACHE = 'fukugo-0.9.0-d3f7966cd5';
+var CACHE = 'fukugo-0.10.0-685d0f9812';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
@@ -169,6 +169,7 @@ var LANGFILES = {
   "en": ["i18n/en/astrology.json","i18n/en/blood.json","i18n/en/combo.json","i18n/en/iching.json","i18n/en/koyomi.json","i18n/en/rokuyo.json","i18n/en/shichu.json","i18n/en/sukuyo.json","i18n/en/tarot.json","i18n/en/ui.json"],
   "hi": ["i18n/hi/astrology.json","i18n/hi/blood.json","i18n/hi/combo.json","i18n/hi/iching.json","i18n/hi/koyomi.json","i18n/hi/rokuyo.json","i18n/hi/shichu.json","i18n/hi/sukuyo.json","i18n/hi/tarot.json","i18n/hi/ui.json"],
   "ja": ["i18n/ja/astrology.json","i18n/ja/blood.json","i18n/ja/combo.json","i18n/ja/dream.json","i18n/ja/iching.json","i18n/ja/koyomi.json","i18n/ja/qtarot.json","i18n/ja/rokuyo.json","i18n/ja/seimei.json","i18n/ja/shichu.json","i18n/ja/sukuyo.json","i18n/ja/tarot.json","i18n/ja/ui.json"],
+  "ru": ["i18n/ru/astrology.json","i18n/ru/blood.json","i18n/ru/combo.json","i18n/ru/iching.json","i18n/ru/koyomi.json","i18n/ru/rokuyo.json","i18n/ru/shichu.json","i18n/ru/sukuyo.json","i18n/ru/tarot.json","i18n/ru/ui.json"],
   "zh": ["i18n/zh/astrology.json","i18n/zh/blood.json","i18n/zh/combo.json","i18n/zh/iching.json","i18n/zh/koyomi.json","i18n/zh/rokuyo.json","i18n/zh/shichu.json","i18n/zh/sukuyo.json","i18n/zh/tarot.json","i18n/zh/ui.json"]
 };
 /* 言語 code の文のうち、置き場に無いものだけを足す。足せたら true(知らない言語は false) */
