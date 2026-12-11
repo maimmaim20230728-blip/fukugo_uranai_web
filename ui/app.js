@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.12.0';
+  var VERSION = '0.12.1';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
   /* 文がそろっている言語(日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語。残りの5言語は順に足す) */
@@ -34,6 +34,8 @@
   function frameAll(root) { all(root, '.panel').forEach(function (p) { if (!p.querySelector('.corner')) O.frame(p); }); }
 
   /* 「入れたものは端末の中だけ」の短い文(鍵のしるしつき)。入力の画面ごと・履歴の上・いちばん下に出す(設計書 3-2) */
+  /* 詳しい文のキー: Play 版(Android アプリ。android_src/native.js が FukugoNative を置く)は「ブラウザの中」「ページを開くとき」と書かない文(privacyApp)にする */
+  function privacyKey() { return window.FukugoNative && window.FukugoNative.isNative ? 'ui.privacyApp' : 'ui.privacyWeb'; }
   function privacyNote(cls) {
     return '<p class="privacy-note' + (cls ? ' ' + cls : '') + '">' + O.lock('') + '<span>' + esc(t('ui.privacyShort')) + '</span></p>';
   }
@@ -180,6 +182,8 @@
     });
   }
   function registerSW() {
+    /* Play 版(Android アプリ。android_src/native.js が FukugoNative を置く)は全部の文を最初から端末に入れてあるので、service worker は使わない(同じものを二重に置かない) */
+    if (window.FukugoNative && window.FukugoNative.isNative) { setOffline('ready'); return; }
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) { setOffline('unsupported'); return; }
     setOffline('working');
     var hadController = !!navigator.serviceWorker.controller;
@@ -406,7 +410,7 @@
     function show() {
       var n = steps[i], last = i === steps.length - 1;
       var body = '<p>' + esc(t('ui.guide' + n + 'Body')) + '</p>';
-      if (n === 2) body = '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(t('ui.privacyShort')) + '</p><p>' + esc(t('ui.privacyWeb')) + '</p></div>';
+      if (n === 2) body = '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(t('ui.privacyShort')) + '</p><p>' + esc(t(privacyKey())) + '</p></div>';
       var dots = '';
       for (var k = 0; k < steps.length; k++) dots += '<span class="dot' + (k === i ? ' on' : '') + '"></span>';
       ov.innerHTML = '<div class="guide-card panel"><h2>' + O.headStar() + esc(t('ui.guide' + n + 'Title')) + O.headStar() + '</h2>' + body +
@@ -452,7 +456,7 @@
 
   window.FukugoApp = {
     VERSION: VERSION, ORDER: ORDER, READY: READY, views: views,
-    esc: esc, pad2: pad2, reduced: reduced, $: $, on: on, all: all, panel: panel, frameAll: frameAll, privacyNote: privacyNote, backBottom: backBottom,
+    esc: esc, pad2: pad2, reduced: reduced, $: $, on: on, all: all, panel: panel, frameAll: frameAll, privacyNote: privacyNote, privacyKey: privacyKey, backBottom: backBottom,
     methodName: methodName, engine: engine, methods: methods, methodReady: methodReady, modeReady: modeReady, qtarotReady: qtarotReady, comboReady: comboReady, langOnlyView: langOnlyView, fmtDate: fmtDate, fmtDateTime: fmtDateTime, periodLabel: periodLabel,
     safeBack: safeBack, backArg: backArg, addResult: addResult, getItem: getItem, readOnlyHistory: readOnlyHistory,
     toast: toast, go: go, route: route, guide: guide, foreignLang: foreignLang, start: start,

@@ -37,6 +37,13 @@
       try {
         var now = Date.now();
         var text = JSON.stringify(B.make(now));
+        /* Play 版(Android アプリ)の WebView はダウンロードを受け取れないので、共有の画面で保存先を選んでもらう(android_src/native.js)。
+           ok・閉じた=知らせは出さない(送り先のアプリが知らせる。「ダウンロードの場所を見て」は当てはまらない)・書けない=失敗 */
+        if (window.FukugoNative && window.FukugoNative.isNative) {
+          window.FukugoNative.saveFile(B.fileName(now), text, t('ui.bkSave'), function (r) { msg(r === 'fail' ? 'ui.bkSaveFail' : ''); });
+          show('bkWarn', false); show('bkSave', true);
+          return;
+        }
         var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
         var a = document.createElement('a');
         a.href = url; a.download = B.fileName(now); a.className = 'hidden';

@@ -26,7 +26,7 @@
   ];
   var CODES = LANGS.map(function (l) { return l.code; });
   /* ベンガル語の bn-IN は数をベンガル文字の数字(১২)で書くので、文の数字(0〜9)にそろえて -u-nu-latn を付ける(docs/translate_bn.md) */
-  var INTL_LOCALE = { ja: 'ja-JP', en: 'en', zh: 'zh-CN', hi: 'hi-IN', ru: 'ru-RU', bn: 'bn-IN-u-nu-latn', es: 'es', mr: 'mr-IN', ta: 'ta-IN', fr: 'fr', pt: 'pt', th: 'th-TH' };
+  var INTL_LOCALE = { ja: 'ja-JP', en: 'en', zh: 'zh-CN', hi: 'hi-IN', ru: 'ru-RU', bn: 'bn-IN-u-nu-latn', es: 'es', mr: 'mr-IN-u-nu-latn', ta: 'ta-IN', fr: 'fr', pt: 'pt', th: 'th-TH' };
 
   /* ── 文がそろっていない言語の端末で開いた人への、はじめの案内(案18・0.5.6) ──
      画面と占いの文は、いまは日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語だけ(app.js の READY)。そのほかの言語の端末には、画面を英語で出したうえで、使い方と「入れたものは端末の中だけ」と

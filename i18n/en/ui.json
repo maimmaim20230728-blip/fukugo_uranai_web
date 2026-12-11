@@ -81,6 +81,7 @@
  "navSettings": "Settings",
  "aboutLink": "About this app and your data",
  "privacyWeb": "Your date, time and place of birth, names, blood type, dream words and your readings are all kept only inside this browser on this device. They are not sent to anyone or anywhere, including Soyogi. There is no account to create. Apart from loading the app files when the page opens, the app does not communicate over the network. Once opened, it works without a connection. You can delete everything saved at any time from Settings. Clearing your browser data also deletes it. On a shared computer, please delete it from Settings when you finish.",
+ "privacyApp": "Your date, time and place of birth, names, blood type, dream words and your readings are all kept only inside this device. They are not sent to anyone or anywhere, including Soyogi. There is no account to create. This app does not communicate over the network at all, and it works without a connection. You can delete everything saved at any time from Settings. Deleting the app also deletes it. On a shared device, please delete it from Settings when you finish.",
  "guide1Title": "Welcome",
  "guide1Body": "Soyogi Fukugo Uranai lets you enjoy nine kinds of divination, one at a time or together. A reading is one way to start thinking about what lies ahead. Please open it whenever you like.",
  "guide2Title": "What you enter stays on this device",

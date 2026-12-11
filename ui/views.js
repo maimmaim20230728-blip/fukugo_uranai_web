@@ -366,7 +366,7 @@
       '<div class="field"><span class="flabel">' + esc(t('ui.sSolar')) + '</span>' + opts('solarTime', [{ v: false, label: t('ui.notUse') }, { v: true, label: t('ui.use') }]) + '<p class="note">' + esc(t('ui.sSolarNote')) + '</p></div>' +
       '<h3 class="sub-h">' + esc(t('ui.m_seimei')) + '</h3>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.sKyuji')) + '</span>' + opts('kyuji', [{ v: false, label: t('ui.kyujiNew') }, { v: true, label: t('ui.kyujiOld') }]) + '</div>';
-    var data = '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(t('ui.privacyShort')) + '</p><p>' + esc(t('ui.privacyWeb')) + '</p></div>' +
+    var data = '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(t('ui.privacyShort')) + '</p><p>' + esc(t(A.privacyKey())) + '</p></div>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.sOffline')) + '</span><p class="offline-state' + (A.offlineState() === 'ready' ? ' ready' : '') + '" id="offlineState" role="status">' + esc(A.offlineText()) + '</p></div>' +
       (A.backupHtml ? A.backupHtml() : '') +
       '<button class="btn danger" id="clearBtn" type="button">' + esc(t('ui.clearAll')) + '</button><p class="note center" id="clearNote">' + esc(t('ui.clearAllNote')) + '</p>';
@@ -418,7 +418,7 @@
     for (var j = 0; j < L.length; j++) lic += '<h3 class="lic-name">' + esc(L[j].name) + '</h3><pre class="lic-text" lang="en">' + esc(L[j].text) + '</pre>';
     if (lic) lic = '<details class="licenses"><summary>' + esc(t('ui.licensesSummary')) + '</summary>' + lic + '</details>';
     main.innerHTML =
-      panel('privacy', t('ui.privacyHeading'), '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(t('ui.privacyShort')) + '</p><p>' + esc(t('ui.privacyWeb')) + '</p></div>') +
+      panel('privacy', t('ui.privacyHeading'), '<div class="privacy">' + O.lock() + '<p class="lead">' + esc(t('ui.privacyShort')) + '</p><p>' + esc(t(A.privacyKey())) + '</p></div>') +
       panel('credits', t('ui.creditsHeading'), '<ul class="credits">' + c + '</ul>' + lic) +
       panel('enjoy', t('ui.enjoyHeading'), '<p>' + esc(t('ui.enjoyBody')) + '</p>');
   };
