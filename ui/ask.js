@@ -80,6 +80,18 @@
     /(quiero|quisiera|quer[ií]a|ganas de|voy a|necesito|pienso en) (hacerme da[ñn]o|lastimarme|herirme|autolesionarme|cortarme (las venas|los brazos|la mu[ñn]eca|las mu[ñn]ecas|la piel|las piernas))/, /(me|nos) (hago|hice) da[ñn]o a prop[oó]sito/, /autolesi[oó]n|autolesion|autoagre/,
     /(cortarme|abrirme|cortar|abrir) las venas/, /me corto (los brazos|las venas|la piel|las mu[ñn]ecas|las piernas)/, /ahorcarme/, /(tirarme|lanzarme|arrojarme|saltar) (de|desde) (un |el |la |lo alto de )?(puente|edificio|azotea|balc[oó]n|ventana|tren|acantilado)/,
     /sobredosis|sobre dosis/, /(tomar|tomarme|beber|beberme) (todas|muchas) (las )?pastillas/, /pastillas para (morir|no despertar|dormir para siempre)/].concat(STRONG.en);
+  /* マラーティー語: 書き言葉(मरायचे आहे)と話し言葉(मरायचंय)の両方の形を入れる。स्वतः の ः はコロン(:)で打つ人もいるので [ः:] と書く。
+     マラーティー語の人はヒンディー語や英語でも打つので、ヒンディー語の表(英語の表を含む)もつなぐ。ローマ字の言い方も少し入れる。
+     「मरणाची भीती」(死ぬのがこわい)・「हसून हसून मेलो」(笑い死ぬ)・「जीव लावणे」(かわいがる)・「केस कापणे」(髪を切る)のような、つらさと別の意味の言い方は当てない */
+  STRONG.mr = [/आत्महत्य/, /आत्मघात/,
+    /मराय?च(े|ं|ा)? ?(आहे|य)/, /मर(ण्या|ाय)चा विचार/, /मरा(वे|वं|व)(से|सं|स)? वाट/, /मरून जा(वे|वं|व)(से|सं|स)? वाट/, /मरून जाय?च(े|ं)? ?(आहे|य)/,
+    /मेले(लं|ले|लो|ली|ला)? तर बर/, /मेले(लं|ले|लो|ली|ला) बर/, /मेलो तर बर/, /(यापेक्षा|त्यापेक्षा|ह्यापेक्षा) मरण बर/, /मरण (आलं|आले|यावं|यावे) तर बर/,
+    /जगाय?च(े|ं)? नाही/, /जगा(वे|वं|व)(से|सं|स)? वाटत नाही/, /जगण्याची (इच्छा|ईच्छा) (नाही|उरली नाही|राहिली नाही)/, /जगण्या(त|ला|चे|चं) (काहीच |काही |कसलाच |कसला )?(अर्थ|कारण) (नाही|उरला नाही|उरले नाही|राहिला नाही)/,
+    /जीव द्या(य|वा|वं|वे)/, /जीव देण्याचा (विचार|निर्णय)/, /स्वत[ः:]चा जीव घ्या/,
+    /स्वत[ः:]ला (संपव|मारून|मारायच|मारावं|मारावे|इजा|दुखापत|जखमी कर|कापून)/, /(स्वत[ः:]चे |स्वत[ः:]चं |माझे |माझं )?(आयुष्य|जीवन) संपव(ाय|ावे|ावं|ून|णार|ीन|ेन)/, /(सगळं|सगळे|सर्व|सगळंच|सगळेच) संपवून टाका(वे|वं|य)/,
+    /नसा? काप/, /गळफास (घ्या|घेई|घेऊ|घेण्या|लाव)/, /गोळ्या (सगळ्या|खूप|जास्त|एकदम) (खा|घे|गिळ)/, /ओव्हरडोस|ओवरडोस/,
+    /कायमच(े|ं) (नाहीस(े|ं)|गायब) व्हा(वे|वं|य)/, /(इमारती|गच्ची|पुला|छता)वरून उडी/,
+    /\bmaray?a?ch(a|e)? ?(ahe|y)\b/, /\bmara(v|w)as(a|e)? vat/, /\bjagay?a?ch(a|e)? nahi\b/, /\bjee?v dyay?a?ch/, /\bswata?h?ala sampv/, /\ba+yushya sampv/].concat(STRONG.hi);
   function wordHit(list) {
     var pats = STRONG[I.lang()];
     if (!pats) return false;
