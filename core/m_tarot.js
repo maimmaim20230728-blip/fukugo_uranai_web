@@ -287,6 +287,8 @@
   function lean(card, th) { return toneOf(card.id, card.rev, th) < 0 ? 'n' : 'p'; }
 
   /* 全体の向きを5段に(0 が気をつける向き・4 が明るい向き) */
+  /* 点数の下の端(目盛りは FukugoReading.lowScore)。下は20点まで・上は100点まで出してよい・ふつうの日は50点前後(12/18 ヒロさん: 文は悪くないのに一桁の点では不安になる) */
+  var SCORE_LOW = 20;
   function sumLevel(m) { return m <= -1.0 ? 0 : (m <= -0.35 ? 1 : (m < 0.35 ? 2 : (m < 1.0 ? 3 : 4))); }
   var SUM_TONE = [-2, -1, 0, 1, 2];
   var PAIR_TONE = { pp: 1, pn: 0, np: 0, nn: -1 };
@@ -295,24 +297,27 @@
   /* 向きの表全体の、テーマごとの平均(mean)と標準偏差(sd)。逆位置を使わないときは正位置の列だけ。
      札を何枚か平均すると中央に寄って点が一か所に固まるので、しるしは「表の平均を 0 に・1枚のときの広がりに戻す」形にそろえる(下の themeMeans)。
      逆位置なしの表は平均が +0.59 と明るい側に寄るので、引きの中心を 0(ふだんどおり)に直す役もある */
+  /* top は、1枚引きで届くいちばん上の強さ(表の最大 − 平均、2 まで)。点に直すときだけ、ここが 100点になるよう上側を伸ばす(FukugoReading.scoreOf の signs.top)。
+     逆位置なしは平均が明るい側に寄るので、いちばん良い札でも +1.3〜1.5 にしか届かない(下は −2 まで届く) */
   var STATS = {};
   function tableStats(reversedOn) {
     var key = reversedOn ? 'on' : 'off';
     if (STATS[key]) return STATS[key];
-    var mean = {}, sd = {}, j, i, d;
+    var mean = {}, sd = {}, top = {}, j, i, d;
     for (j = 0; j < THEMES.length; j++) {
       var vals = [];
       for (i = 0; i < CARDS.length; i++) {
         vals.push(T.t[CARDS[i]][0][j]);
         if (reversedOn) vals.push(T.t[CARDS[i]][1][j]);
       }
-      var m = 0, v = 0;
-      for (i = 0; i < vals.length; i++) m += vals[i];
+      var m = 0, v = 0, mx = -Infinity;
+      for (i = 0; i < vals.length; i++) { m += vals[i]; if (vals[i] > mx) mx = vals[i]; }
       m /= vals.length;
       for (i = 0; i < vals.length; i++) { d = vals[i] - m; v += d * d; }
       mean[THEMES[j]] = m; sd[THEMES[j]] = Math.sqrt(v / vals.length);
+      top[THEMES[j]] = round3(Math.min(2, mx - m));
     }
-    STATS[key] = { mean: mean, sd: sd };
+    STATS[key] = { mean: mean, sd: sd, top: top };
     return STATS[key];
   }
 
@@ -370,7 +375,7 @@
       slices = [];
       for (i = 0; i < period.slices.length; i++) slices.push({ start: period.slices[i].start, end: period.slices[i].end, themes: clone(themes), flow: flow });
     }
-    return { themes: themes, flow: flow, slices: slices, dates: null, element: elementOf(a), timeLuck: sp.timeLuck };
+    return { themes: themes, flow: flow, slices: slices, dates: null, element: elementOf(a), timeLuck: sp.timeLuck, low: SCORE_LOW, top: clone(tableStats(reversedOn).top) };
   }
 
   /* ── 読み ── */

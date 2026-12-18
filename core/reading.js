@@ -47,30 +47,54 @@
     }
     return out;
   }
+  /* 下の端を low 点で止める目盛り(強さ −2〜+2 → low〜100)。
+     下: まっすぐ下がり、−2 で low 点。上: 50点の近くはゆっくり、+2 でだけ 100点(2分の3乗)。
+     ふつうの日(強さ0)は50点で、引いた日の平均も50点前後になる(12/18 ヒロさん: 下は20点未満を出さない・上は100点が出てもよい・ふつうの日は50点前後) */
+  function lowScore(v, low) {
+    v = clamp(v || 0, -2, 2);
+    if (v < 0) return Math.round(50 + (50 - low) / 2 * v);
+    return Math.round(50 + 50 * Math.pow(v / 2, 1.5));
+  }
   function bandOf(total) { return total >= 80 ? 0 : total >= 60 ? 1 : total >= 40 ? 2 : total >= 20 ? 3 : 4; }
 
   /* 点数。signs から作る。{ total, band, themes: {love:..}, series: [{start,end,total}] | null }
      signs.rated があれば、総合点とこまの点はそのテーマだけで出し、棒もそのテーマだけ(棒の無い占いは themes が空)。
      signs.gain があれば、点数に直すときだけ強さに掛ける(しるしの強さそのものは変えない。重みの小さい占い用)。
+     signs.low があれば、目盛りを lowScore に替える(下は low 点まで・上は100点まで・ふつうの日は50点前後。タロットは1枚の札で端まで振れるので。12/18 ヒロさん)。
+     signs.top(テーマごとの「1枚で届く上の端」)があれば、点に直すときだけ、プラスの強さをその端が +2 になるよう伸ばす
+     (逆位置なしのタロットは表が明るい側に寄っていて、いちばん良い札でも +1.3〜1.5 にしか届かないので。下と 0 の位置は変えない)。
      signs.flowOnly なら、期間全体の点は出さず、こまごとの流れだけで見せる印を付ける(日ごとに巡る暦の長い期間用)。
      signs.flowList も立っていれば、流れ(series)も作らない(3か月以上の期間を日の一覧で見せる。理由は docs/stage1_spec.md 4章) */
   function scoreOf(signs) {
     if (!signs || !signs.timeLuck) return null;
-    var themes = signs.themes, series = null, i;
+    var top = signs.top || null;
+    function lifted(ths) {
+      if (!top || !ths) return ths;
+      var o = {};
+      for (var k in ths) {
+        var v = ths[k];
+        o[k] = (typeof v === 'number' && v > 0 && top[k] > 0) ? Math.min(2, v * 2 / top[k]) : v;
+      }
+      return o;
+    }
+    var themes = lifted(signs.themes), series = null, i;
     var rated = signs.rated && signs.rated.length ? signs.rated : null;
     var g = typeof signs.gain === 'number' ? signs.gain : 1;
+    var low = typeof signs.low === 'number' ? signs.low : 0;
+    function sc(v) { return low ? lowScore(g * v, low) : toScore(g * v); }
     var listOnly = !!(signs.flowOnly && signs.flowList);
     if (signs.slices && signs.slices.length && !listOnly) {
       series = [];
+      var slThemes = signs.slices.map(function (x) { return lifted(x.themes); });
       for (i = 0; i < signs.slices.length; i++) {
         var sl = signs.slices[i];
-        series.push({ start: sl.start, end: sl.end, total: toScore(g * meanThemes(sl.themes, rated)) });
+        series.push({ start: sl.start, end: sl.end, total: sc(meanThemes(slThemes[i], rated)) });
       }
-      if (!themes) themes = averageThemes(signs.slices.map(function (x) { return x.themes; }));
+      if (!themes) themes = averageThemes(slThemes);
     }
-    var total = toScore(g * meanThemes(themes, rated));
+    var total = sc(meanThemes(themes, rated));
     var bars = {};
-    for (i = 0; i < BAR_THEMES.length; i++) if (!rated || rated.indexOf(BAR_THEMES[i]) >= 0) bars[BAR_THEMES[i]] = toScore(g * (themes[BAR_THEMES[i]] || 0));
+    for (i = 0; i < BAR_THEMES.length; i++) if (!rated || rated.indexOf(BAR_THEMES[i]) >= 0) bars[BAR_THEMES[i]] = sc(themes[BAR_THEMES[i]] || 0);
     var out = { total: total, band: bandOf(total), themes: bars, series: series, flowOnly: !!(signs.flowOnly && (listOnly || (series && series.length > 1))) };
     if (out.flowOnly && signs.flowNote) out.flowNote = signs.flowNote;   // 流れだけのときの注(言葉のキー)。なければ日ごとに巡る暦の注
     return out;
@@ -158,6 +182,6 @@
   function block(id, h, p, vis, hv) { return { id: id, h: h || null, hv: hv || null, vis: vis || null, p: p || [] }; }
   function emptyThemes() { var o = {}; for (var i = 0; i < THEMES.length; i++) o[THEMES[i]] = 0; return o; }
 
-  return { THEMES: THEMES, BAR_THEMES: BAR_THEMES, LENGTHS: LENGTHS, CURVE: CURVE, toScore: toScore, meanThemes: meanThemes,
+  return { THEMES: THEMES, BAR_THEMES: BAR_THEMES, LENGTHS: LENGTHS, CURVE: CURVE, toScore: toScore, lowScore: lowScore, meanThemes: meanThemes,
     averageThemes: averageThemes, bandOf: bandOf, scoreOf: scoreOf, compose: compose, keysOf: keysOf, para: para, block: block, emptyThemes: emptyThemes };
 });
