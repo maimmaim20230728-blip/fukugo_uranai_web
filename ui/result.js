@@ -384,7 +384,8 @@
           }
           body += '<div class="r-brief">' + view.lines.map(lineWhen(p && p.tz)).join('') + '</div>';
         } else if (length === 'points') {
-          view.blocks.forEach(function (b) { if (b.vis) body += visHtml(id, b.vis, res); });
+          /* 札の位置の小さな絵(card:)は、上にまとめず、その位置のまとまりの中に名前だけで出す */
+          view.blocks.forEach(function (b) { if (b.vis && !/^card:/.test(b.vis)) body += visHtml(id, b.vis, res); });
           if (view.themes.length) {
             body += '<div class="r-themes">';
             view.themes.forEach(function (g) { body += '<div class="r-th">' + thMark(g.th) + '<span class="th-name">' + esc(t('ui.th_' + g.th)) + '</span>' + g.lines.map(lineWhen(p && p.tz, true)).join('') + '</div>'; });
@@ -392,7 +393,8 @@
           }
           view.blocks.forEach(function (b) {
             if (!b.lines.length) return;
-            body += '<div class="r-block">' + (b.h ? '<h3>' + hMark(b.h) + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + b.lines.map(function (l) { return line(l, pMark(l.k)); }).join('') + '</div>';
+            body += '<div class="r-block">' + (b.h ? '<h3>' + hMark(b.h) + hq(b) + txt(b.h, b.hv) + '</h3>' : '') + (b.vis && /^card:/.test(b.vis) ? visHtml(id, b.vis, res) : '') +
+              b.lines.map(function (l) { return line(l, pMark(l.k)); }).join('') + '</div>';
           });
         } else {
           view.blocks.forEach(function (b) {

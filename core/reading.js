@@ -102,10 +102,18 @@
 
   /* ひとことの無い段落(原文・原文の訳・ラベル)。ひとことと要点には出さず、じっくりだけで出す */
   var NO_SHORT = /^[a-z]+\.(lab|src|idx|yaku|pkt)\./;
-  /* 段落を重みの順に並べる(同じ重みは出てきた順) */
-  function ranked(blocks) {
+  /* 読みではなく、説明の段落(位置や格の意味・占いの楽しみ方・算出のお知らせ・札どうしの強め弱めの仕組み・組み合わせの前書きと注)。
+     ひとことと要点には出さず、じっくりだけで出す(12/21 ヒロさん: 要点だけ見たいときに、要点とはいいがたい説明が混ざる)。
+     ほかに読みが何も無いとき(使わない期間の宿曜の「宿曜について」だけ、など)は、空にしないために出す。キーで見分けるので、前に残した結果にも効く */
+  var EXPLAIN = /^(tarot\.frame\.|tarot\.rel\.ed\.|qtarot\.f\.|seimei\.kaku\.|seimei\.handle\.|sukuyo\.about$|sukuyo\.note\.|blood\.about$|blood\.geno\.about$|astrology\.note\.|combo\.intro\.|combo\.note\.)/;
+  function isExplain(k) { return EXPLAIN.test(String(k || '').replace(/\.s$/, '')); }
+  /* 段落を重みの順に並べる(同じ重みは出てきた順)。withEx: 説明の段落も入れる */
+  function ranked(blocks, withEx) {
     var all = [], i, j, n = 0;
-    for (i = 0; i < blocks.length; i++) for (j = 0; j < blocks[i].p.length; j++) if (!NO_SHORT.test(blocks[i].p[j].k)) all.push({ p: blocks[i].p[j], b: i, o: n++ });
+    for (i = 0; i < blocks.length; i++) for (j = 0; j < blocks[i].p.length; j++) {
+      var k = blocks[i].p[j].k;
+      if (!NO_SHORT.test(k) && (withEx || !isExplain(k))) all.push({ p: blocks[i].p[j], b: i, o: n++ });
+    }
     all.sort(function (a, b) { return ((b.p.w || 0) - (a.p.w || 0)) || (a.o - b.o); });
     return all;
   }
@@ -129,22 +137,49 @@
       if (best && best.total === low) best = null;
     }
     if (length === 'full') return { length: 'full', score: score, best: best, blocks: blocks };
-    var r = ranked(blocks);
+    /* 姓名判断の候補の比べは、どれかの候補に偏らないように、候補の読みをひとこととテーマの行に出さない。
+       ひとことは前のとおり五格の意味から(候補の読みより重い)、要点は候補ごとのまとまりに1行ずつ */
+    var fair = result.method === 'seimei' && result.mode === 'compare';
     if (length === 'brief') {
-      var lines = [], seenK = {}, seenTh = {};
-      // テーマが重ならないように先に選び、足りなければ重みの順に足す
-      for (i = 0; i < r.length && lines.length < 3; i++) {
-        var p = r[i].p;
-        if (p.nb || seenK[p.k] || (p.th && seenTh[p.th])) continue;
-        seenK[p.k] = true; if (p.th) seenTh[p.th] = true;
-        lines.push(shortOf(p));
-      }
-      for (i = 0; i < r.length && lines.length < 3; i++) if (!r[i].p.nb && !seenK[r[i].p.k]) { seenK[r[i].p.k] = true; lines.push(shortOf(r[i].p)); }
+      var lines = fair ? [] : briefLines(blocks, false);
+      if (!lines.length) lines = briefLines(blocks, true);   // 説明しか無いときだけ、説明を出す
       return { length: 'brief', score: score, best: best, lines: lines };
     }
     // points
-    var byTh = [], used = {};
-    for (var t = 0; t < THEMES.length; t++) {
+    var pv = pointsOf(blocks, false, fair);
+    if (!pv.themes.length && !pv.blocks.some(function (b) { return b.lines.length; })) pv = pointsOf(blocks, true);
+    return { length: 'points', score: score, best: best, themes: pv.themes, blocks: pv.blocks };
+  }
+  /* ひとこと: 3行。テーマが重ならないように先に選び、足りなければ重みの順に足す */
+  function briefLines(blocks, withEx) {
+    var r = ranked(blocks, withEx), lines = [], seenK = {}, seenTh = {}, i;
+    for (i = 0; i < r.length && lines.length < 3; i++) {
+      var p = r[i].p;
+      if (p.nb || seenK[p.k] || (p.th && seenTh[p.th])) continue;
+      seenK[p.k] = true; if (p.th) seenTh[p.th] = true;
+      lines.push(shortOf(p));
+    }
+    for (i = 0; i < r.length && lines.length < 3; i++) if (!r[i].p.nb && !seenK[r[i].p.k]) { seenK[r[i].p.k] = true; lines.push(shortOf(r[i].p)); }
+    return lines;
+  }
+  /* 要点: テーマごとの行(各2行まで)と、まとまりごとの1行。noTh: テーマの行を作らない(比べ) */
+  function pointsOf(blocks, withEx, noTh) {
+    var r = ranked(blocks, withEx), byTh = [], used = {}, keep = {}, i, j;
+    function usable(x) { return !NO_SHORT.test(x.k) && (withEx || !isExplain(x.k)); }
+    function head(bl, lines) { return { id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, hn: bl.hn || null, vis: bl.vis || null, lines: lines }; }
+    /* 位置のまとまり(位置の説明と、そこに出たものの読みが並ぶまとまり。タロットの札の位置・姓名判断の格)は、
+       一番重い読みをそのまとまりに取っておく。テーマの行へ持っていくと、見出しの下に説明しか残らないので */
+    if (!withEx) for (i = 0; i < blocks.length; i++) {
+      var bk = blocks[i], hasEx = false, best = null;
+      if (bk.all) continue;
+      for (j = 0; j < bk.p.length; j++) {
+        var q = bk.p[j];
+        if (isExplain(q.k)) hasEx = true;
+        else if (usable(q) && (!best || (q.w || 0) > (best.w || 0))) best = q;
+      }
+      if (hasEx && best) { used[best.k] = true; keep[i] = best; }
+    }
+    for (var t = 0; t < THEMES.length && !noTh; t++) {
       var th = THEMES[t], got = [];
       for (i = 0; i < r.length && got.length < 2; i++) if (r[i].p.th === th && !r[i].p.nb && !used[r[i].p.k]) { used[r[i].p.k] = true; got.push(shortOf(r[i].p)); }
       if (got.length) byTh.push({ th: th, lines: got });
@@ -152,17 +187,18 @@
     var outBlocks = [];
     for (i = 0; i < blocks.length; i++) {
       var bl = blocks[i], top = null;
+      if (keep[i]) { outBlocks.push(head(bl, [shortOf(keep[i])])); continue; }
       /* all の印のまとまり(問いへの答えなど)は、要点でも段落を全部出す */
       if (bl.all) {
-        var got = [];
-        for (var a = 0; a < bl.p.length; a++) { var x = bl.p[a]; if (!used[x.k] && !NO_SHORT.test(x.k) && !x.nb) { used[x.k] = true; got.push(shortOf(x)); } }
-        if (got.length) { outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, hn: bl.hn || null, vis: bl.vis || null, lines: got }); continue; }
+        var all = [];
+        for (var a = 0; a < bl.p.length; a++) { var x = bl.p[a]; if (!used[x.k] && usable(x) && !x.nb) { used[x.k] = true; all.push(shortOf(x)); } }
+        if (all.length) { outBlocks.push(head(bl, all)); continue; }
       }
-      for (var j = 0; j < bl.p.length; j++) if (!used[bl.p[j].k] && !NO_SHORT.test(bl.p[j].k) && (!top || (bl.p[j].w || 0) > (top.w || 0))) top = bl.p[j];
-      if (top) { used[top.k] = true; outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, hn: bl.hn || null, vis: bl.vis || null, lines: [shortOf(top)] }); }
-      else if (bl.vis) outBlocks.push({ id: bl.id, h: bl.h, hv: bl.hv || null, hq: bl.hq || null, hn: bl.hn || null, vis: bl.vis, lines: [] });
+      for (j = 0; j < bl.p.length; j++) if (!used[bl.p[j].k] && usable(bl.p[j]) && (!top || (bl.p[j].w || 0) > (top.w || 0))) top = bl.p[j];
+      if (top) { used[top.k] = true; outBlocks.push(head(bl, [shortOf(top)])); }
+      else if (bl.vis) outBlocks.push(head(bl, []));
     }
-    return { length: 'points', score: score, best: best, themes: byTh, blocks: outBlocks };
+    return { themes: byTh, blocks: outBlocks };
   }
 
   /* 文のキーの一覧(試験と、文のファイルを作るときに使う) */
@@ -183,5 +219,5 @@
   function emptyThemes() { var o = {}; for (var i = 0; i < THEMES.length; i++) o[THEMES[i]] = 0; return o; }
 
   return { THEMES: THEMES, BAR_THEMES: BAR_THEMES, LENGTHS: LENGTHS, CURVE: CURVE, toScore: toScore, lowScore: lowScore, meanThemes: meanThemes,
-    averageThemes: averageThemes, bandOf: bandOf, scoreOf: scoreOf, compose: compose, keysOf: keysOf, para: para, block: block, emptyThemes: emptyThemes };
+    averageThemes: averageThemes, bandOf: bandOf, scoreOf: scoreOf, compose: compose, isExplain: isExplain, keysOf: keysOf, para: para, block: block, emptyThemes: emptyThemes };
 });

@@ -264,12 +264,13 @@
       (mres && mres.score && !mres.score.flowOnly && !(mres.period && (mres.period.scale === 'decade' || mres.period.scale === 'life')) ? '<span class="c-mh-v">' + esc(I.formatNumber(mres.score.total)) + '</span>' : '') + '</h3>';
   }
 
-  /* 要点: 占いごとのひとことの並び */
+  /* 要点: 占いごとのひとことの並び。タロットは、引いた札の一覧(絵なし)を読みの上に出す(12/21 ヒロさん: 要点でも何が出たかを) */
   function pts(list) {
     var s = '';
     list.forEach(function (m) {
       var mv = Reading.compose(A.R.withoutOldHour(m.result), 'brief');
-      s += '<div class="c-member">' + memberHead(m) + A.R.keptNote(m.id, m.result) + '<div class="r-brief">' + mv.lines.map(A.R.lineWhen(m.result.period && m.result.period.tz)).join('') + '</div></div>';
+      var drawn = m.id === 'tarot' && m.result && m.result.data && m.result.data.cards ? A.R.visHtml('tarot', 'drawn', m.result, true) : '';
+      s += '<div class="c-member">' + memberHead(m) + A.R.keptNote(m.id, m.result) + drawn + '<div class="r-brief">' + mv.lines.map(A.R.lineWhen(m.result.period && m.result.period.tz)).join('') + '</div></div>';
     });
     return s;
   }
@@ -343,9 +344,12 @@
           body += '<div class="r-brief">' + bl.join('') + '</div>' + notes;
         } else if (length === 'points') {
           res.blocks.forEach(function (b) {
-            var ls = b.p.map(function (x) { return { k: x.k + '.s', v: x.v, tone: x.tone }; });
+            /* 前書きと注(「今回は、重なりも分かれもありません」など)は要点に出さない。何も残らないまとまりは見出しごと出さない */
+            var ls = b.p.filter(function (x) { return !Reading.isExplain(x.k); }).map(function (x) { return { k: x.k + '.s', v: x.v, tone: x.tone }; });
             if (b.id === 'intro') return;
-            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + blockExtra(b.id, res) + ls.map(function (l) { return cline(l, tz, false, true, true); }).join('') + '</div>';
+            var ex = blockExtra(b.id, res);
+            if (!ls.length && !ex) return;
+            body += '<div class="r-block">' + (b.h ? '<h3>' + A.R.hMark(b.h) + esc(t(b.h)) + '</h3>' : '') + ex + ls.map(function (l) { return cline(l, tz, false, true, true); }).join('') + '</div>';
           });
           body += notes;
           if (timeM.length) body += '<h3 class="c-sec">' + A.R.hMark('combo.lab.blockMembers') + esc(t('combo.lab.blockMembers')) + '</h3>' + pts(timeM);

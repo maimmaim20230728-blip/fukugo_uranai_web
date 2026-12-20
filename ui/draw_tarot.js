@@ -178,12 +178,24 @@
       '<span class="tr-onecap"><span class="tr-cap-name">' + T.esc(n.name) + '</span>' + (n.dir ? ' <span class="tr-cap-dir">' + T.esc(n.dir) + '</span>' : '') + '</span></div>';
   }
 
+  /* 要点の位置のまとまりの中: 絵を省いて、札の名前と向きだけ(12/21 ヒロさん: 要点でも何が出たかを) */
+  function nameOnly(c, d, T) {
+    var n = names(c, d, T);
+    if (d.spread === 'ask' && c.name) n.name = c.name + '  ' + n.name;
+    return '<p class="tr-onecap tr-nameonly"><span class="tr-cap-name">' + T.esc(n.name) + '</span>' + (n.dir ? ' <span class="tr-cap-dir">' + T.esc(n.dir) + '</span>' : '') + '</p>';
+  }
+  /* 引いた札の一覧(絵なし)。組み合わせ占いの要点で、タロットの読みの上に出す。1枚なら見出しは付けない(位置の名前が「引いた1枚」なので) */
+  function drawn(d, T) {
+    return '<div class="tr-drawn">' + (d.cards.length > 1 ? '<p class="tr-drawn-h">' + T.esc(T.t('tarot.lab.blockSpread')) + '</p>' : '') + legend(d, T) + '</div>';
+  }
+
   function html(vis, result, ctx) {
     ctx = ctx || {};
     var T = { t: ctx.t || function (k) { return k; }, esc: ctx.esc || plainEsc };
     var d = result && result.data;
     if (!d || !d.cards || !d.cards.length) return '';
     if (vis === 'spread') return spread(d, result, T);
+    if (vis === 'drawn') return drawn(d, T);
     /* 公的な窓口へのリンクは、アドレスを1か所(ui/ask.js)にまとめてあるので、そこで作る。絵の部品は外のアドレスを持たない */
     var hm = /^help:(mamoru|dv)$/.exec(String(vis));
     if (hm) return ctx.A && ctx.A.askHelpLink ? ctx.A.askHelpLink(hm[1]) : '';
@@ -191,7 +203,7 @@
     if (m) {
       var c = d.cards[+m[1]];
       if (!c) return '';
-      if (ctx.settings && ctx.settings.length === 'points') return '';   // 要点のときは、図に全部ある
+      if (ctx.settings && ctx.settings.length === 'points') return nameOnly(c, d, T);   // 要点のときは、絵は図にあるので、名前だけ
       return mini(c, d, T);
     }
     return '';
