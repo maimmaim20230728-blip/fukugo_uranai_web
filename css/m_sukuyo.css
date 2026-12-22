@@ -113,6 +113,9 @@ html:not(:lang(ja)):not(:lang(zh)) .sk-suf { display: inline-block; margin-left:
 html:not(:lang(ja)):not(:lang(zh)) .sk-dist { display: inline-block; }
 html:not(:lang(ja)):not(:lang(zh)) .sk-rn { font-size: 12px; }
 html:not(:lang(ja)):not(:lang(zh)) .sk-row-name { width: 5.6em; padding-right: 4px; font-size: 0.8125rem; }
+/* タイ語(0.17.0): ฤกษ์ を上の行に置き、宿の名前は1行のまま折らない */
+html:lang(th) .sk-name, html:lang(th) .sk-card-star { white-space: nowrap; }
+html:lang(th):lang(th) .sk-suf { display: block; margin: 0; }
 html:lang(ta):lang(ta) .sk-name { font-size: 1.125rem; }
 html:lang(ta):lang(ta) .sk-two .sk-name { font-size: 0.875rem; }
 html:lang(ta):lang(ta) .sk-card-star { font-size: 1.25rem; }

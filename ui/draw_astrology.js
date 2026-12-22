@@ -188,8 +188,11 @@
   function row(id, sign, deg, house, retro, ctx, nameKey) {
     var t = ctx.t, esc = ctx.esc;
     var glyph = id === 'asc' || id === 'mc' ? '' : '<svg class="aw-gl-svg" viewBox="-11 -11 22 22" aria-hidden="true" focusable="false">' + '<g class="aw-gl aw-gl-tab">' + GLYPH[id] + '</g></svg>';
-    return '<tr><td><span class="aw-glyph">' + glyph + '</span>' + esc(t(nameKey)) + (retro ? ' <span class="aw-retro">' + esc(t('astrology.lab.retro')) + '</span>' : '') + '</td>' +
-      '<td><span class="aw-glyph">' + signSvg(sign) + '</span>' + esc(t('astrology.lab.sign_' + SIGNS[sign])) + '</td>' +
+    /* タイ語(0.17.0): 天体の名前と星座の名前は途中で折らない(.aw-nm)。列の見出しに「ราศี」(星座)があるので、表の中の星座名では頭の「ราศี」を省く */
+    var sg = String(t('astrology.lab.sign_' + SIGNS[sign])).replace(/^ราศี/, '');
+    var nm = esc(t(nameKey)).split(' ').join('</span> <span class="aw-nm">');
+    return '<tr><td><span class="aw-nm"><span class="aw-glyph">' + glyph + '</span>' + nm + '</span>' + (retro ? ' <span class="aw-retro">' + esc(t('astrology.lab.retro')) + '</span>' : '') + '</td>' +
+      '<td><span class="aw-nm"><span class="aw-glyph">' + signSvg(sign) + '</span>' + esc(sg) + '</span></td>' +
       '<td class="aw-num">' + degText(deg) + '</td>' +
       (house === undefined ? '' : '<td class="aw-num">' + (house ? esc(t('astrology.lab.houseN', { n: house })) : '') + '</td>') + '</tr>';
   }

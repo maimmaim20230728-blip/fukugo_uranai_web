@@ -118,7 +118,7 @@
       (isNew ? '' : '<p class="birth-peek"><button type="button" class="btn sub" id="birthPeek" aria-expanded="false" aria-controls="birthBox">' + esc(t('ui.birthShow')) + '</button></p>') +
       '<div id="birthBox"' + (isNew ? '' : ' class="hidden"') + '>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.fBirth')) + '</span><div class="inline">' +
-        num('fY', b.y, t('ui.phYear'), 2100, 'w-y') + '<span class="unit">' + esc(t('ui.unitY')) + '</span>' +
+        num('fY', b.y === '' || b.y == null ? '' : I.yearOut(b.y), t('ui.phYear'), I.yearOut(2100), 'w-y') + '<span class="unit">' + esc(t('ui.unitY')) + '</span>' +
         num('fM', b.m, t('ui.phMonth'), 12, 'w-2') + '<span class="unit">' + esc(t('ui.unitM')) + '</span>' +
         num('fD', b.d, t('ui.phDay'), 31, 'w-2') + '<span class="unit">' + esc(t('ui.unitD')) + '</span></div></div>' +
       '<div class="field"><span class="flabel">' + esc(t('ui.fTime')) + '</span><div class="inline" id="timeRow">' +
@@ -229,7 +229,7 @@
       var manualChanged = lat !== place.lat || lon !== place.lon || tz !== place.tz;
       var np = {
         id: p.id, label: ($('fLabel').value || '').trim(),
-        birth: { y: +$('fY').value, m: +$('fM').value, d: +$('fD').value, timeKnown: !noTime, h: noTime ? null : +$('fH').value, mi: noTime ? null : +$('fMi').value,
+        birth: { y: +I.yearIn($('fY').value), m: +$('fM').value, d: +$('fD').value, timeKnown: !noTime, h: noTime ? null : +$('fH').value, mi: noTime ? null : +$('fMi').value,
           placeId: manualChanged ? null : place.placeId, placeLabel: manualChanged ? (lat != null && lon != null ? t('ui.placeManual', { a: lat, b: lon }) : '') : place.placeLabel,
           lat: lat, lon: lon, tz: tz },
         name: { sei: $('fSei').value.trim(), mei: $('fMei').value.trim() },

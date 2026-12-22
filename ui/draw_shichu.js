@@ -29,6 +29,13 @@
     return { t: t, esc: esc, I: ctx.I || null };
   }
   function L(c, name, v) { return c.esc(c.t('shichu.lab.' + name, v || undefined)); }
+  /* 表の升に入れる言葉。タイ語は語の間に空白が無く「(ก้าน/ฟ้า)」のように途中で折れるので、短い語はひとまとまりで置く(0.17.0)。長い語とほかの言語は今までどおり */
+  function W(c, name) {
+    if (!c.I || !c.I.lang || c.I.lang() !== 'th') return L(c, name);
+    return String(c.t('shichu.lab.' + name)).split(' ').map(function (w) {
+      return w.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '').length <= 10 ? '<span class="sc-nb">' + c.esc(w) + '</span>' : c.esc(w);
+    }).join(' ');
+  }
   /* 地支の名前(日本語は字そのもの。英語などは動物の名前)。字と違うときだけ、升や干支のそばに小さく添える */
   function brName(c, b) { return String(c.t('shichu.lab.brName_' + b)); }
   function brShown(c, b) { var n = brName(c, b); return n !== BRANCHES[b] ? n : ''; }
@@ -45,19 +52,19 @@
   function chartHtml(res, c) {
     var ch = res.data.chart, p = ch.pillars, i, row;
     var s = '<div class="sc-chart"><table class="sc-tbl"><caption class="sc-cap">' + L(c, 'blockChart') + '</caption><thead><tr><td class="sc-corner"></td>';
-    for (i = 0; i < SHOW_ORDER.length; i++) s += '<th scope="col" class="sc-col' + (SHOW_ORDER[i] === 'day' ? ' sc-dm' : '') + '">' + L(c, 'pos_' + SHOW_ORDER[i]) + '</th>';
+    for (i = 0; i < SHOW_ORDER.length; i++) s += '<th scope="col" class="sc-col' + (SHOW_ORDER[i] === 'day' ? ' sc-dm' : '') + '">' + W(c, 'pos_' + SHOW_ORDER[i]) + '</th>';
     s += '</tr></thead><tbody>';
     // 通変星(天干)
-    row = '<tr><th scope="row" class="sc-row">' + L(c, 'rowTsStem') + '</th>';
+    row = '<tr><th scope="row" class="sc-row">' + W(c, 'rowTsStem') + '</th>';
     for (i = 0; i < SHOW_ORDER.length; i++) {
       var pos = SHOW_ORDER[i], q = p[pos];
       if (!q) row += '<td class="sc-cell sc-none">' + L(c, 'hourUnknown') + '</td>';
-      else if (pos === 'day') row += '<td class="sc-cell sc-dm">' + L(c, 'dayMaster') + '</td>';
-      else row += '<td class="sc-cell">' + L(c, 'ts_' + TS[ch.ts[pos].stem]) + '</td>';
+      else if (pos === 'day') row += '<td class="sc-cell sc-dm">' + W(c, 'dayMaster') + '</td>';
+      else row += '<td class="sc-cell">' + W(c, 'ts_' + TS[ch.ts[pos].stem]) + '</td>';
     }
     s += row + '</tr>';
     // 天干
-    row = '<tr><th scope="row" class="sc-row">' + L(c, 'rowStem') + '</th>';
+    row = '<tr><th scope="row" class="sc-row">' + W(c, 'rowStem') + '</th>';
     for (i = 0; i < SHOW_ORDER.length; i++) {
       var q2 = p[SHOW_ORDER[i]];
       if (!q2) row += '<td class="sc-cell sc-none">&nbsp;</td>';
@@ -65,7 +72,7 @@
     }
     s += row + '</tr>';
     // 地支
-    row = '<tr><th scope="row" class="sc-row">' + L(c, 'rowBranch') + '</th>';
+    row = '<tr><th scope="row" class="sc-row">' + W(c, 'rowBranch') + '</th>';
     for (i = 0; i < SHOW_ORDER.length; i++) {
       var pos3 = SHOW_ORDER[i], q3 = p[pos3];
       if (!q3) row += '<td class="sc-cell sc-none">&nbsp;</td>';
@@ -76,7 +83,7 @@
     }
     s += row + '</tr>';
     // 蔵干
-    row = '<tr><th scope="row" class="sc-row">' + L(c, 'rowHidden') + '</th>';
+    row = '<tr><th scope="row" class="sc-row">' + W(c, 'rowHidden') + '</th>';
     for (i = 0; i < SHOW_ORDER.length; i++) {
       var hs = ch.hidden[SHOW_ORDER[i]];
       if (!hs) { row += '<td class="sc-cell sc-none">&nbsp;</td>'; continue; }
@@ -86,17 +93,17 @@
     }
     s += row + '</tr>';
     // 通変星(蔵干の本気)
-    row = '<tr><th scope="row" class="sc-row">' + L(c, 'rowTsHidden') + '</th>';
+    row = '<tr><th scope="row" class="sc-row">' + W(c, 'rowTsHidden') + '</th>';
     for (i = 0; i < SHOW_ORDER.length; i++) {
       var t2 = ch.ts[SHOW_ORDER[i]];
-      row += t2 ? '<td class="sc-cell">' + L(c, 'ts_' + TS[t2.main]) + '</td>' : '<td class="sc-cell sc-none">&nbsp;</td>';
+      row += t2 ? '<td class="sc-cell">' + W(c, 'ts_' + TS[t2.main]) + '</td>' : '<td class="sc-cell sc-none">&nbsp;</td>';
     }
     s += row + '</tr>';
     // 十二運
-    row = '<tr><th scope="row" class="sc-row">' + L(c, 'rowJn') + '</th>';
+    row = '<tr><th scope="row" class="sc-row">' + W(c, 'rowJn') + '</th>';
     for (i = 0; i < SHOW_ORDER.length; i++) {
       var jv = ch.jn[SHOW_ORDER[i]];
-      row += jv != null ? '<td class="sc-cell">' + L(c, 'jn_' + JN[jv]) + '</td>' : '<td class="sc-cell sc-none">&nbsp;</td>';
+      row += jv != null ? '<td class="sc-cell">' + W(c, 'jn_' + JN[jv]) + '</td>' : '<td class="sc-cell sc-none">&nbsp;</td>';
     }
     s += row + '</tr></tbody></table>';
     // まとめの行
@@ -106,7 +113,7 @@
     s += '</li><li><span class="sc-sumk">' + L(c, 'sumKubou') + '</span> ' + brPairHtml(c, ch.kubou.branches) + '</li>';
     // 年柱の旬の空亡と、年と日の互換空亡(古典に根拠のあるもう一つの見方)
     var yk = ch.kubou, yn = [];
-    for (i = 0; i < (yk.yearHits || []).length; i++) yn.push(L(c, 'pos_' + yk.yearHits[i]));
+    for (i = 0; i < (yk.yearHits || []).length; i++) yn.push(W(c, 'pos_' + yk.yearHits[i]));
     s += '<li><span class="sc-sumk">' + L(c, 'sumKubouYear') + '</span> ' + brPairHtml(c, yk.yearBranches) + (yn.length ? ' <span class="sc-ykb">' + L(c, 'kubouYearHit') + ' ' + yn.join(c.esc(c.I && c.I.listSep ? c.I.listSep() : '・')) + '</span>' : '') + '</li>';
     if (yk.mutual) s += '<li class="sc-mutual"><span class="sc-sumk">' + L(c, 'kubouMutualMark') + '</span></li>';
     s += '</ul>';

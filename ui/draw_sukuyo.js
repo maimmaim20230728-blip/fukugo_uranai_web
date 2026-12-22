@@ -32,8 +32,8 @@
   function neutralCls(rel) { return 'sk-r-' + rel + ' sk-neutral'; }
   function relCls(rel) { return 'sk-r-' + rel + (TOP[rel] ? ' sk-top' : GOOD[rel] ? ' sk-good' : QUIET[rel] ? ' sk-quiet' : rel === 'ki' ? ' sk-mid' : ' sk-care'); }
 
-  /* 宿の名前と「宿」にあたる語。フランス語とスペイン語は語が先(demeure Ki・mansión Ki。「Ki demeure」は動詞に読める)、ほかの言語は名前が先 */
-  function sufFirst(T) { var l = (T.I && T.I.lang) ? T.I.lang() : ''; return l === 'fr' || l === 'es' || l === 'pt'; }
+  /* 宿の名前と「宿」にあたる語。フランス語・スペイン語・ポルトガル語・タイ語は語が先(demeure Ki・mansión Ki・ฤกษ์ดาวจิตรา。「Ki demeure」は動詞に読める)、ほかの言語は名前が先 */
+  function sufFirst(T) { var l = (T.I && T.I.lang) ? T.I.lang() : ''; return l === 'fr' || l === 'es' || l === 'pt' || l === 'th'; }
   function nameHtml(star, T) {
     var n = T.esc(T.t(K + 'lab.s' + star)), w = '<span class="sk-suf">' + T.esc(T.t(K + 'lab.shuku')) + '</span>';
     return sufFirst(T) ? w + n : n + w;

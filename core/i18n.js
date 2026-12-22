@@ -29,7 +29,7 @@
   var INTL_LOCALE = { ja: 'ja-JP', en: 'en', zh: 'zh-CN', hi: 'hi-IN', ru: 'ru-RU', bn: 'bn-IN-u-nu-latn', es: 'es', mr: 'mr-IN-u-nu-latn', ta: 'ta-IN', fr: 'fr', pt: 'pt-BR', th: 'th-TH' };
 
   /* ── 文がそろっていない言語の端末で開いた人への、はじめの案内(案18・0.5.6) ──
-     画面と占いの文は、いまは日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語・マラーティー語・タミル語・フランス語・ポルトガル語だけ(app.js の READY)。そのほかの言語の端末には、画面を英語で出したうえで、使い方と「入れたものは端末の中だけ」と
+     画面と占いの文は、いまは日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語・マラーティー語・タミル語・フランス語・ポルトガル語・タイ語の12言語(app.js の READY)。0.17.0 で LANGS の全部がそろったので、下の langNow が出るのは、12言語のどれでもない端末(英語の案内の langNow)だけ。そのほかの言語の端末には、画面を英語で出したうえで、使い方と「入れたものは端末の中だけ」と
      「画面と占いの文は日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語・マラーティー語・タミル語・フランス語・ポルトガル語だけ」の一言(langNow)を、その人の言語で出す。短い文だけを、この小さな表で持つ。
      READY の言語(中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語・マラーティー語・タミル語・フランス語・ポルトガル語)の表は、その言語の画面の小さな箱で、相談先と「案内をもう一度」に使う(langNow は出さない)。
      英語の端末(と、設定で英語を選んだ人)には、この案内は出さない(英語の画面のふつうの使い方を出す)。小さな箱で使う help・helpLabel・again は英語の分を使う。
@@ -40,7 +40,7 @@
       title: 'Welcome to Soyogi Fukugo Uranai',
       usage: 'Choose a reading on the home screen, enter what it needs and press the button. The nine kinds of divination can be read one at a time or together. Results come in three lengths, and the score is only a rough guide to the flow of that period.',
       privacy: 'Your birth date, name, dreams and other entries are saved only on this device. They are never sent anywhere.',
-      langNow: 'For now, the screens and the text of the readings are in Japanese, English, Chinese, Hindi, Russian, Bengali, Spanish, Marathi, Tamil, French, and Portuguese only, so they are shown here in English.',
+      langNow: 'For now, the screens and the text of the readings are in Japanese, English, Chinese, Hindi, Russian, Bengali, Spanish, Marathi, Tamil, French, Portuguese, and Thai only, so they are shown here in English.',
       help: 'If things feel heavy, you can look for a helpline in your own country.',
       helpLabel: 'Find a helpline (a list of services around the world)',
       ok: 'OK',
@@ -138,7 +138,7 @@
     },
     th: {
       title: 'ยินดีต้อนรับสู่ Soyogi Fukugo Uranai',
-      usage: 'เลือกคำทำนายจากหน้าแรก กรอกข้อมูลที่ต้องใช้ แล้วกดปุ่ม คำทำนายทั้งเก้าแบบอ่านแยกกันหรืออ่านรวมกันก็ได้ ผลลัพธ์มีสามความยาว และคะแนนเป็นเพียงแนวทางคร่าว ๆ ของช่วงเวลานั้น',
+      usage: 'เลือกคำทำนายจากหน้าแรก กรอกข้อมูลที่ต้องใช้ แล้วกดปุ่ม คำทำนายทั้งเก้าแบบอ่านแยกกันหรืออ่านรวมกันก็ได้ ผลลัพธ์มีสามความยาว และคะแนนเป็นเพียงแนวทางคร่าวๆ ของช่วงเวลานั้น',
       privacy: 'วันเกิด ชื่อ เรื่องความฝัน และข้อมูลอื่นที่กรอก จะเก็บไว้ในอุปกรณ์เครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ไหน',
       langNow: 'ตอนนี้หน้าจอและข้อความคำทำนายมีเฉพาะภาษาญี่ปุ่น ภาษาอังกฤษ ภาษาจีน ภาษาฮินดี ภาษารัสเซีย ภาษาเบงกาลี ภาษาสเปน ภาษามราฐี ภาษาทมิฬ ภาษาฝรั่งเศส และภาษาโปรตุเกส จึงแสดงเป็นภาษาอังกฤษ',
       help: 'หากรู้สึกหนักใจ คุณสามารถค้นหาสายด่วนช่วยเหลือของประเทศคุณได้ที่นี่',
@@ -146,7 +146,7 @@
       ok: 'เข้าใจแล้ว',
       again: 'ดูคำแนะนำอีกครั้ง'
     }
-  };   // mr・ta・fr・pt は READY の言語(langNow は READY の言語には出さない)
+  };   // 12言語とも READY なので、langNow が出るのは en だけ(12言語のどれでもない端末)。ほかの言語の langNow は使わない
   function intro(code) { return INTRO[code] || INTRO.en; }
   function hasIntro(code) { return Object.prototype.hasOwnProperty.call(INTRO, code); }
 
@@ -209,8 +209,29 @@
     return !!(p && p[key.slice(dot + 1)] != null);
   }
 
+  /* タイ語の年は仏暦(พ.ศ. = 西暦+543)で書くのがふつう(Intl の th-TH も仏暦で返す)。計算と保存はずっと西暦のまま、見せるときと、生まれ年の欄から受け取るときだけ変える(0.17.0)。
+     yearOut: 西暦→見せる年。yearIn: 欄の年→西暦(2400 以上なら仏暦とみなす。1990 のように西暦で入れた人の年はそのまま)。
+     BE_KEYS: 年の数を差しこむ文(生年月日・こよみの月の見出し・歳運の印)。大運の「{y}歳」のような年齢の文は入れない */
+  var BE = 543, BE_KEYS = /^ui\.ymd$|\.lab\.(monthFmt|whenSaiun|blockSaiun|tlYear)$/;
+  function yearOut(y) { return lang === 'th' && +y >= 1000 && +y < 2400 ? +y + BE : y; }
+  function yearIn(y) { return lang === 'th' && +y >= 2400 ? +y - BE : y; }
+  function beVars(vars) { var o = {}, k; for (k in vars) o[k] = (k === 'y' || k === 'n') ? yearOut(vars[k]) : vars[k]; return o; }
+
+  /* 差しこむ値が「2026-12-23」の形の日付なら、タイ語では「23 ธันวาคม 2569」にする(ほかの言語は今までどおり) */
+  function thDates(vars) {
+    var o = vars, k, m;
+    for (k in vars) {
+      m = typeof vars[k] === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(vars[k]) : null;
+      if (!m) continue;
+      if (o === vars) { o = {}; for (var j in vars) o[j] = vars[j]; }
+      o[k] = formatDate(Date.UTC(+m[1], +m[2] - 1, +m[3]), { year: 'numeric', month: 'long', day: 'numeric' }, 'UTC');
+    }
+    return o;
+  }
+
   /* 文を引く。key は「部分.名前」(例 'ui.title')。vars は数や日付の差し込み */
   function t(key, vars) {
+    if (vars && lang === 'th') vars = thDates(BE_KEYS.test(key) ? beVars(vars) : vars);
     var dot = key.indexOf('.');
     var part = dict[key.slice(0, dot)];
     var s = part ? part[key.slice(dot + 1)] : null;
@@ -243,5 +264,5 @@
   }
 
   return { LANGS: LANGS, CODES: CODES, detect: detect, intro: intro, hasIntro: hasIntro, helpUrl: helpUrl, setLoader: setLoader, use: use, need: need, has: has, part: part, exists: exists, t: t, tn: tn,
-    lang: function () { return lang; }, sentSep: sentSep, listSep: listSep, locale: locale, formatNumber: formatNumber, formatDate: formatDate };
+    lang: function () { return lang; }, sentSep: sentSep, listSep: listSep, locale: locale, formatNumber: formatNumber, formatDate: formatDate, yearOut: yearOut, yearIn: yearIn };
 });

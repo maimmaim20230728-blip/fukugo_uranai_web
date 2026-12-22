@@ -166,8 +166,17 @@
   }
 
   /* ── 結果 ── */
+  /* タイ語の文は「ช่วง{d}」で書いてある(docs/translate_th.md 7章)。วันที่・เดือน・ปี・เวลา を添えて、どの単位でも文になるようにする */
+  function fmtAtTh(at, unit, tz) {
+    if (unit === '2h') return 'เวลา ' + I.formatDate(at, { hour: 'numeric', minute: '2-digit' }, tz) + ' น.';
+    if (unit === 'day') { var w = I.formatDate(at, { month: 'long', day: 'numeric', weekday: 'long' }, tz); return /^วัน/.test(w) ? w : 'วัน' + w; }
+    if (unit === 'week') return 'วันที่ ' + I.formatDate(at, { month: 'long', day: 'numeric' }, tz);
+    if (unit === 'month') return 'เดือน' + I.formatDate(at, { year: 'numeric', month: 'long' }, tz);
+    return 'ปี ' + I.formatDate(at, { year: 'numeric' }, tz).replace(/^พ\.ศ\.\s*/, '');
+  }
   /* 段落の差しこみ: 日付だけ(v.at を、こまの単位に合わせた形にして {d} へ) */
   function fmtAt(at, unit, tz) {
+    if (I.lang() === 'th') return fmtAtTh(at, unit, tz);
     if (unit === '2h') return I.formatDate(at, { hour: 'numeric', minute: '2-digit' }, tz);
     var fr = I.lang() === 'fr', le = fr ? 'le ' : '';   // フランス語の日付は冠詞が要る(vers le 4 janvier)。月・年・時刻には付かない(vers janvier 2027)
     if (unit === 'day') return le + I.formatDate(at, { month: 'long', day: 'numeric', weekday: fr || I.lang() === 'pt' ? 'long' : 'short' }, tz);   // ポルトガル語も、文の中に「seg.,」の点が入らないように長い曜日
