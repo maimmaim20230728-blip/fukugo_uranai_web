@@ -1,12 +1,12 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
-   ・アプリの本体 158 個(9.27 MB)は、install で端末に全部置く。2回目からは通信なしで動く。
-   ・言語の文(LANGFILES。9 言語・全部で 33.51 MB)は、使っている言語のぶんだけ置く。画面が {type:'lang', code} を送ると、その言語を足して {type:'lang', code, ok} を返す。
+   ・アプリの本体 158 個(9.28 MB)は、install で端末に全部置く。2回目からは通信なしで動く。
+   ・言語の文(LANGFILES。10 言語・全部で 35.58 MB)は、使っている言語のぶんだけ置く。画面が {type:'lang', code} を送ると、その言語を足して {type:'lang', code, ok} を返す。
      更新のときは、古い置き場に置いてあった言語を新しい置き場に引きつぐ(使っていた言語はネットなしで使えるまま)。
      置き場に無い i18n/ のファイルをネットから取れたときは、その場で置き場に足す。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。
    ・新しい版は、準備ができても使っている途中では入れかえない(待機のまま)。入れかわるのは、開き直したときか、画面の「いま開き直す」を押したとき(画面が 'skipWaiting' を送る)。 */
 'use strict';
-var CACHE = 'fukugo-0.14.0-fb2d533bff';
+var CACHE = 'fukugo-0.15.0-dfb7045177';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
@@ -170,6 +170,7 @@ var LANGFILES = {
   "bn": ["i18n/bn/astrology.json","i18n/bn/blood.json","i18n/bn/combo.json","i18n/bn/iching.json","i18n/bn/koyomi.json","i18n/bn/rokuyo.json","i18n/bn/shichu.json","i18n/bn/sukuyo.json","i18n/bn/tarot.json","i18n/bn/ui.json"],
   "en": ["i18n/en/astrology.json","i18n/en/blood.json","i18n/en/combo.json","i18n/en/iching.json","i18n/en/koyomi.json","i18n/en/rokuyo.json","i18n/en/shichu.json","i18n/en/sukuyo.json","i18n/en/tarot.json","i18n/en/ui.json"],
   "es": ["i18n/es/astrology.json","i18n/es/blood.json","i18n/es/combo.json","i18n/es/iching.json","i18n/es/koyomi.json","i18n/es/rokuyo.json","i18n/es/shichu.json","i18n/es/sukuyo.json","i18n/es/tarot.json","i18n/es/ui.json"],
+  "fr": ["i18n/fr/astrology.json","i18n/fr/blood.json","i18n/fr/combo.json","i18n/fr/iching.json","i18n/fr/koyomi.json","i18n/fr/rokuyo.json","i18n/fr/shichu.json","i18n/fr/sukuyo.json","i18n/fr/tarot.json","i18n/fr/ui.json"],
   "hi": ["i18n/hi/astrology.json","i18n/hi/blood.json","i18n/hi/combo.json","i18n/hi/iching.json","i18n/hi/koyomi.json","i18n/hi/rokuyo.json","i18n/hi/shichu.json","i18n/hi/sukuyo.json","i18n/hi/tarot.json","i18n/hi/ui.json"],
   "ja": ["i18n/ja/astrology.json","i18n/ja/blood.json","i18n/ja/combo.json","i18n/ja/dream.json","i18n/ja/iching.json","i18n/ja/koyomi.json","i18n/ja/qtarot.json","i18n/ja/rokuyo.json","i18n/ja/seimei.json","i18n/ja/shichu.json","i18n/ja/sukuyo.json","i18n/ja/tarot.json","i18n/ja/ui.json"],
   "mr": ["i18n/mr/astrology.json","i18n/mr/blood.json","i18n/mr/combo.json","i18n/mr/iching.json","i18n/mr/koyomi.json","i18n/mr/rokuyo.json","i18n/mr/shichu.json","i18n/mr/sukuyo.json","i18n/mr/tarot.json","i18n/mr/ui.json"],

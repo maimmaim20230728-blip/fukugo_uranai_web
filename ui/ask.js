@@ -161,6 +161,27 @@
     /\b(visham|poochi ?marunth?u|poochi ?marundh?u) ?(kudi|saapid|sapid)/,
     /\b(ennaye|ennai naane|enna naane|enakku naane) ?(kaaya|kaya|hurt|kolla)/,
     /\b(kai|kaiya|kaiyai|narambu|narambai) ?(aruthu|aruth|vettik|keerik)/].concat(STRONG.en);
+  /* フランス語: 見る前に小文字にして ’ を ' にそろえる(wordHit)。アクセントを打たない人もいるので [eé] のように両方の形で書く。語の切れ目の \b はアクセントの字の横では正しく働かないので、文字の並びで見る。
+     「mourir de rire」(笑いころげる)・「me tuer au travail」(働きすぎ)・「plus envie de vivre avec lui」(別れたい)・「me couper les cheveux」(髪を切る)・「peur de mourir」のような、つらさと別の意味の言い方は当てない */
+  STRONG.fr = [/suicid/, /id[eé]es? (noires?|de mort)/,
+    /(envies?|veux|voudrais|voulais|aimerais|souhaite|pr[eé]f[eèé]re(rais)?|pense|penser|songe|penses?) (juste |vraiment |plut[oô]t |encore |parfois |souvent |de |[aà] )*(mourir|crever)(?! (de |d'|l'|le |la |les |un |une |avec ))/,
+    /(veux|voudrais|vais|envie de|pense [aà]|penser [aà]|songe [aà]|pourrais|aimerais|devrais|faudrait) me (tuer|flinguer|buter|foutre en l'air)(?! ([aà] |au |de ))/, /(faut|faudrait) que je (meure|me tue)(?! ([aà] |au ))/, /(que|si) je (me tue|me tuais|mourais|meurs?e?)(?! (de |d'|[aà] |au ))[^?]*(mieux|soulag|personne|tranquille|pleure)/,
+    /(me|m'y) pendre(?! ([aà] |au ))/, /(m'|me |m )([oô]ter|enlever|prendre) la vie/, /(mettre|mets|mis) (fin|un terme) [aà] (mes jours|ma vie(?! (de |d'|professionnelle|conjugale|amoureuse|parisienne|sociale)))/,
+    /en finir avec ((la|ma|cette) vie(?! (de |d'|en |[aà] ))|moi(-m[eê]me)?( |$)|tout( [cç]a)? *($|[.,;]))/, /(veux|voudrais|envie d'|vais|aimerais|faut que j'|pense [aà]) ?(juste )?en finir *($|[.,;]|maintenant|ce soir|vite|pour de bon|une (bonne )?fois pour toute)/,
+    /(plus|pas|aucune) (l'|la |le )?(envie|go[uû]t|force|courage|raison) (de |d'|[aà] )(vivre|continuer [aà] vivre|exister|[eê]tre en vie|rester en vie)(?! (ici|avec|[aà] |au |dans|en |ensemble|chez|loin|seul|comme|cette|sous|sans|l[aà]))/,
+    /(veux|voudrais|peux|souhaite|ai envie de) (plus|pas) (de |continuer [aà] )?(vivre|exister|[eê]tre (en vie|vivante?|de ce monde))(?! (ici|avec|[aà] |au |dans|en |ensemble|chez|loin|seul|comme|cette|sous|sans|l[aà]))/, /(veux|voudrais) plus [eê]tre l[aà] *($|[.,;])/,
+    /(en peux|supporte) plus (de |d')?(vivre|exister|la vie|ma vie|cette vie)(?! (ici|avec|[aà] |au |dans|en |de |d'|ensemble|chez|loin|seul|comme|sous|sans|amoureuse|parisienne))/, /^ *(je |j')?(n'en|en|nen) peux (vraiment )?plus[ .,;!]*$/,
+    /(marre|ras[- ]le[- ]bol|assez|tann[eé]e?|fatigu[eé]e?|lasse?|d[eé]go[uû]t[eé]e?) (de |d')(vivre|exister|la vie|ma vie|cette vie)(?! (ici|avec|[aà] |au |dans|en |de |d'|ensemble|chez|loin|seul|comme|sous|sans|amoureuse|parisienne))/,
+    /[aà] quoi ([cç]a )?(bon|sert)( de| [aà])? (vivre|continuer [aà] vivre|exister|rester en vie)(?! (ici|avec|ensemble|[aà] |en ))/, /(la|ma|cette) vie (ne |n')?(vaut|valait) (plus|pas) (la peine|le coup)/, /(la|ma) vie (n'|n |na )?a? ?(plus|pas|aucun) (aucun |de )?sens *($|[.,;])/,
+    /(plus|pas|aucune|sans) (de |aucune |une seule )?raisons? de (vivre|rester en vie|continuer [aà] vivre)(?! (ici|avec|ensemble|[aà] |en ))/,
+    /(serais|serait|est|vaut|vaudrait) (bien )?mieux (si j'[eé]tais |que je sois |que je )?(morte?|meure)( |$|[.,;])/, /(tout|[cç]a|ce|vie) (serait|irait) (bien |beaucoup |tellement )?plus (simple|facile|l[eé]ger|l[eé]g[eè]re) (pour (tout le monde|eux|elle|lui|ma famille) )?sans moi/, /(mieux|plus heureux|plus tranquilles?|soulag[eé]s?) (sans moi|si je (n'[eé]tais (pas|plus) (l[aà]|n)|n'existais|mourais|disparaissais)|si j'[eé]tais morte?)/,
+    /(veux|voudrais|aimerais|pr[eé]f[eé]rerais|si seulement j'|si j') ?([eê]tre|[eé]tais) morte?( |$|[.,;])/, /(jamais|pas) ([eê]tre n[eé]e?|d[uû] na[iî]tre|avoir exist[eé]|avoir vu le jour)/, /manquer(ais|ai|a|ait) [aà] personne/,
+    /(ne|de) (plus|jamais|pas)( jamais)? me r[eé]veiller *($|[.,;]|demain)/, /(m'endormir|dormir) (pour toujours|[aà] (tout )?jamais|et ne (plus|jamais|pas)( jamais)? (me )?r[eé]veiller)/,
+    /(veux|voudrais|envie de|aimerais|pouvoir) (juste |simplement |tout simplement )?dispara[iî]tre *($|[.,;]|pour (toujours|de bon)|[aà] (tout )?jamais|de (la surface|ce monde|cette terre)|compl[eè]tement|d[eé]finitivement)/,
+    /auto-? ?mutil|scarifi|m'auto-? ?mutil/, /(envie de|veux|voudrais|besoin de|vais|pense [aà]|recommence [aà]|recommenc[eé] [aà]|continue [aà]|fini par) me (faire du mal|blesser expr[eè]s|mutiler|taillader|lac[eé]rer|couper(?! (les (cheveux|ongles)|la |le |de |du |d'|une |un |en ))|br[uû]ler expr[eè]s)/, /(je|j') ?me (fais du mal|coupe|blesse|br[uû]le) (expr[eè]s|volontairement)/, /je me fais du mal *($|[.,;])/,
+    /(m'ouvrir|me couper|me trancher|m'entailler|me taillader|m'ouvre|me coupe|me suis coup[eé]e?|me suis ouvert) les (veines|poignets|bras|cuisses)/,
+    /(me |m')(jeter|jete|jette|lancer|balancer) (sous|devant) (le |un |les |la |une )?(train|m[eé]tro|rer|tram|camion|voiture|rail)/, /(me jeter|me jete|me balancer|sauter) (du|d'un|d'une|par la|par ma|de la|de mon|de l') ?(haut (du |d'un |de la |de l'|de mon ))?(pont|immeuble|toit|balcon|fen[eê]tre|falaise|[eé]tage|\d+ ?e|tour|building)/,
+    /(me |m')(tirer|mettre|loger) une balle(?! dans le pied)/, /overdose|surdose/, /(prendre|avaler|gober) (tous|toutes|plein de|toute|une bo[iî]te (enti[eè]re )?de|une plaquette (enti[eè]re )?de) ?(la bo[iî]te de |mes |les |ces )?(m[eé]dicaments|m[eé]docs|cachets|comprim[eé]s|pilules|somnif[eè]res|antid[eé]presseurs)/].concat(STRONG.en);
   function wordHit(list) {
     var pats = STRONG[I.lang()];
     if (!pats) return false;

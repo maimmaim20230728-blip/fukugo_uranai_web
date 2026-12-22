@@ -110,6 +110,7 @@ html:not(:lang(ja)):not(:lang(zh)) .sk-two .sk-plate { padding-left: 5px; paddin
 html:not(:lang(ja)):not(:lang(zh)) .sk-card { min-width: 170px; }
 html:not(:lang(ja)):not(:lang(zh)) .sk-card-star { font-size: 1.5rem; }
 html:not(:lang(ja)):not(:lang(zh)) .sk-suf { display: inline-block; margin-left: 3px; margin-right: 3px; white-space: nowrap; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-dist { display: inline-block; }
 html:not(:lang(ja)):not(:lang(zh)) .sk-rn { font-size: 12px; }
 html:not(:lang(ja)):not(:lang(zh)) .sk-row-name { width: 5.6em; padding-right: 4px; font-size: 0.8125rem; }
 html:lang(ta):lang(ta) .sk-name { font-size: 1.125rem; }

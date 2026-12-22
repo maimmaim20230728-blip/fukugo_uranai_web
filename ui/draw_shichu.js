@@ -102,7 +102,7 @@
     // まとめの行
     s += '<ul class="sc-sum"><li><span class="sc-sumk">' + L(c, 'sumStrength') + '</span> ' + L(c, 'strength_' + ch.strength.level) + '</li>';
     s += '<li><span class="sc-sumk">' + L(c, 'sumCounts') + '</span> ';
-    for (i = 0; i < EL.length; i++) s += '<span class="sc-cnt">' + L(c, 'el_' + EL[i]) + c.esc(String(ch.counts[EL[i]])) + '</span>';
+    for (i = 0; i < EL.length; i++) s += '<span class="sc-cnt">' + L(c, 'el_' + EL[i]) + (c.I && c.I.sentSep ? c.I.sentSep() : '') + c.esc(String(ch.counts[EL[i]])) + '</span>';
     s += '</li><li><span class="sc-sumk">' + L(c, 'sumKubou') + '</span> ' + brPairHtml(c, ch.kubou.branches) + '</li>';
     // 年柱の旬の空亡と、年と日の互換空亡(古典に根拠のあるもう一つの見方)
     var yk = ch.kubou, yn = [];

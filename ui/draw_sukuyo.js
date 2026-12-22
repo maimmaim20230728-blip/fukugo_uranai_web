@@ -32,11 +32,18 @@
   function neutralCls(rel) { return 'sk-r-' + rel + ' sk-neutral'; }
   function relCls(rel) { return 'sk-r-' + rel + (TOP[rel] ? ' sk-top' : GOOD[rel] ? ' sk-good' : QUIET[rel] ? ' sk-quiet' : rel === 'ki' ? ' sk-mid' : ' sk-care'); }
 
+  /* 宿の名前と「宿」にあたる語。フランス語とスペイン語は語が先(demeure Ki・mansión Ki。「Ki demeure」は動詞に読める)、ほかの言語は名前が先 */
+  function sufFirst(T) { var l = (T.I && T.I.lang) ? T.I.lang() : ''; return l === 'fr' || l === 'es'; }
+  function nameHtml(star, T) {
+    var n = T.esc(T.t(K + 'lab.s' + star)), w = '<span class="sk-suf">' + T.esc(T.t(K + 'lab.shuku')) + '</span>';
+    return sufFirst(T) ? w + n : n + w;
+  }
+
   /* 宿の名札(名前+「宿」・読み・旧暦) */
   function plate(p, T, which) {
     var s = '<div class="sk-plate' + (which ? ' sk-plate-' + which : '') + '">';
     if (which) s += '<div class="sk-who">' + T.esc(T.t(K + 'lab.who_' + which)) + '</div>';
-    s += '<div class="sk-name">' + T.esc(T.t(K + 'lab.s' + p.star)) + '<span class="sk-suf">' + T.esc(T.t(K + 'lab.shuku')) + '</span></div>' +
+    s += '<div class="sk-name">' + nameHtml(p.star, T) + '</div>' +
       '<div class="sk-yomi">' + T.esc(T.t(K + 'lab.s' + p.star + '.yomi')) + '</div>';
     if (p.lunar) s += '<div class="sk-lunar">' + T.esc(T.t(K + (p.lunar.leap ? 'lab.bornLunarLeap' : 'lab.bornLunar'), { m: p.lunar.month, d: p.lunar.day })) + '</div>';
     return s + '</div>';
@@ -91,7 +98,7 @@
       var d = days[i];
       s += '<div class="sk-card ' + relCls(d.rel) + '">' +
         '<div class="sk-card-date">' + T.esc(T.t(K + 'lab.dayFmt', { m: d.m, d: d.d })) + '<span class="sk-card-wd">' + T.esc(T.t(K + 'lab.wd_' + d.wd)) + '</span></div>' +
-        '<div class="sk-card-star">' + T.esc(T.t(K + 'lab.s' + d.star)) + '<span class="sk-suf">' + T.esc(T.t(K + 'lab.shuku')) + '</span></div>' +
+        '<div class="sk-card-star">' + nameHtml(d.star, T) + '</div>' +
         '<div class="sk-card-yomi">' + T.esc(T.t(K + 'lab.s' + d.star + '.yomi')) + '</div>' +
         '<div class="sk-card-rel"><b class="sk-badge ' + relCls(d.rel) + '">' + T.esc(T.t(K + 'lab.rn_' + d.rel)) + '</b></div>' +
         '<div class="sk-card-lunar">' + T.esc(T.t(K + (d.leap ? 'lab.lunarLeap' : 'lab.lunar'), { m: d.lm, d: d.ld })) + '</div>' +
@@ -153,7 +160,7 @@
     if (vis === 'pair') return d.a && d.b && d.rel && d.ring ? pairHtml(d, T) : '';
     if (vis === 'calendar') {
       if (d.unused || !d.days || !d.days.length || !d.a) return '';
-      var mine = '<div class="sk-mine"><span>' + T.esc(T.t(K + 'lab.mine')) + '</span><b class="sk-mine-n">' + T.esc(T.t(K + 'lab.s' + d.a.star)) + sufSep(T) + T.esc(T.t(K + 'lab.shuku')) + '</b></div>';
+      var mine = '<div class="sk-mine"><span>' + T.esc(T.t(K + 'lab.mine')) + '</span><b class="sk-mine-n">' + T.esc(T.t(K + 'lab.s' + d.a.star)) + (sufFirst(T) ? '' : sufSep(T) + T.esc(T.t(K + 'lab.shuku'))) + '</b></div>';
       var body = d.layout === 'cards' ? cards(d.days, T) : d.layout === 'tiles' ? tiles(d.days, T) : lists(d.days, T);
       return '<div class="sk">' + mine + body + '<p class="sk-note">' + T.esc(T.t(K + 'lab.calNote')) + '</p></div>';
     }

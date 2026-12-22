@@ -169,8 +169,9 @@
   /* 段落の差しこみ: 日付だけ(v.at を、こまの単位に合わせた形にして {d} へ) */
   function fmtAt(at, unit, tz) {
     if (unit === '2h') return I.formatDate(at, { hour: 'numeric', minute: '2-digit' }, tz);
-    if (unit === 'day') return I.formatDate(at, { month: 'long', day: 'numeric', weekday: 'short' }, tz);
-    if (unit === 'week') return I.formatDate(at, { month: 'long', day: 'numeric' }, tz);
+    var fr = I.lang() === 'fr', le = fr ? 'le ' : '';   // フランス語の日付は冠詞が要る(vers le 4 janvier)。月・年・時刻には付かない(vers janvier 2027)
+    if (unit === 'day') return le + I.formatDate(at, { month: 'long', day: 'numeric', weekday: fr ? 'long' : 'short' }, tz);
+    if (unit === 'week') return le + I.formatDate(at, { month: 'long', day: 'numeric' }, tz);
     if (unit === 'month') return I.formatDate(at, { year: 'numeric', month: 'long' }, tz);
     return I.formatDate(at, { year: 'numeric' }, tz);
   }
@@ -187,7 +188,12 @@
     return '<div class="r-block c-sum"><h3>' + A.R.hMark('combo.lab.blockSum') + esc(t('combo.lab.blockSum')) + '</h3><p class="r-para c-sum-p">' + esc(txt) + '</p>' +
       '<p class="c-by"><span class="c-by-k">' + esc(t('combo.lab.sumBy')) + '</span>' + esc(names(uniq(okm.map(function (m) { return m.id; })))) + '</p></div>';
   }
-  function names(ids) { return (ids || []).map(function (id) { return A.methodName(id); }).join(t('ui.and')); }
+  /* 占いの名前をつなぐ。日本語と中国語は今までどおり。ほかの言語で3つ以上のときは、「A, B, C et D」のように最後だけ「と」でつなぐ */
+  function names(ids) {
+    var a = (ids || []).map(function (id) { return A.methodName(id); });
+    if (a.length < 3 || !I.sentSep()) return a.join(t('ui.and'));
+    return a.slice(0, -1).join(I.listSep()) + t('ui.and') + a[a.length - 1];
+  }
   /* 文の外に添える、重なった占いのラベル */
   function byTag(l) {
     var v = l.v;
