@@ -170,7 +170,7 @@
   function fmtAt(at, unit, tz) {
     if (unit === '2h') return I.formatDate(at, { hour: 'numeric', minute: '2-digit' }, tz);
     var fr = I.lang() === 'fr', le = fr ? 'le ' : '';   // フランス語の日付は冠詞が要る(vers le 4 janvier)。月・年・時刻には付かない(vers janvier 2027)
-    if (unit === 'day') return le + I.formatDate(at, { month: 'long', day: 'numeric', weekday: fr ? 'long' : 'short' }, tz);
+    if (unit === 'day') return le + I.formatDate(at, { month: 'long', day: 'numeric', weekday: fr || I.lang() === 'pt' ? 'long' : 'short' }, tz);   // ポルトガル語も、文の中に「seg.,」の点が入らないように長い曜日
     if (unit === 'week') return le + I.formatDate(at, { month: 'long', day: 'numeric' }, tz);
     if (unit === 'month') return I.formatDate(at, { year: 'numeric', month: 'long' }, tz);
     return I.formatDate(at, { year: 'numeric' }, tz);

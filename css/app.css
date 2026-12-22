@@ -16,6 +16,10 @@ a { color: var(--gold-soft); }
 a.emblem { color: inherit; text-decoration: none; }
 .emblem .em-name { display: block; font-size: 0.875rem; color: var(--text); }
 .emblem .em-about { display: block; font-size: 0.6875rem; line-height: 1.45; color: var(--text-dim); margin-top: 3px; letter-spacing: 0; }
+/* スペイン語・フランス語・ポルトガル語の札: 長い語(Astrologia・occidentale など)が最後の1字だけ次の行へ折れないように、字の間隔をなくし、左右の余白まで使う(0.16.0) */
+html:lang(es) .emblem .em-name, html:lang(fr) .emblem .em-name, html:lang(pt) .emblem .em-name { font-size: 0.8125rem; letter-spacing: 0; margin-left: -3px; margin-right: -3px; }
+html:lang(es) .emblem .em-about, html:lang(fr) .emblem .em-about, html:lang(pt) .emblem .em-about { margin-left: -3px; margin-right: -3px; }
+@media (max-width: 345px) { html:lang(es) .emblem .em-name, html:lang(fr) .emblem .em-name, html:lang(pt) .emblem .em-name { font-size: 0.75rem; } }
 a.emblem:active .emblem-in, a.emblem:focus .emblem-in { box-shadow: 0 0 18px var(--gold-glow); border-color: rgba(242, 217, 155, 0.75); }
 .btn { text-decoration: none; text-align: center; }
 a.btn { display: table; }

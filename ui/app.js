@@ -6,17 +6,17 @@
 (function () {
   'use strict';
   var I = window.FukugoI18n, Store = window.FukugoStore, Sky = window.FukugoSky, O = window.FukugoOrnaments, Snd = window.FukugoSound;
-  var VERSION = '0.15.0';
+  var VERSION = '0.16.0';
   /* 一覧の順は人気の順(2026年12月 Google トレンドの日本の検索。夢占い168・タロット約150・西洋占星術約140・姓名判断71・四柱推命62・六曜37・宿曜13・血液型約11・易3) */
   var ORDER = ['dream', 'tarot', 'astrology', 'seimei', 'shichu', 'rokuyo', 'sukuyo', 'blood', 'iching'];
   /* 文がそろっている言語(日本語・英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語・マラーティー語・タミル語・フランス語。残りの2言語は順に足す) */
-  var READY = ['ja', 'en', 'zh', 'hi', 'ru', 'bn', 'es', 'mr', 'ta', 'fr'];
+  var READY = ['ja', 'en', 'zh', 'hi', 'ru', 'bn', 'es', 'mr', 'ta', 'fr', 'pt'];
   /* 言語ごとの、占いのそろい具合。
      NO_METHOD: その言語では文が無い占い(英語・中国語・ヒンディー語・ロシア語・ベンガル語・スペイン語・マラーティー語・タミル語・フランス語は夢占いと姓名判断)。はじめの画面では押せない札にして「準備中」を添え、
        その占いを含む組み合わせは出さず、直接開いたときや履歴から開いたときは「いまは日本語だけ」の一言を出す。
      NO_QTAROT: タロットの「問いを書く」(ask)と「動物の気持ち」(animal)が使う qtarot の文が無い言語。この2つの占い方は、その言語では出さない。 */
-  var NO_METHOD = { en: ['dream', 'seimei'], zh: ['dream', 'seimei'], hi: ['dream', 'seimei'], ru: ['dream', 'seimei'], bn: ['dream', 'seimei'], es: ['dream', 'seimei'], mr: ['dream', 'seimei'], ta: ['dream', 'seimei'], fr: ['dream', 'seimei'] };
-  var NO_QTAROT = { en: true, zh: true, hi: true, ru: true, bn: true, es: true, mr: true, ta: true, fr: true };
+  var NO_METHOD = { en: ['dream', 'seimei'], zh: ['dream', 'seimei'], hi: ['dream', 'seimei'], ru: ['dream', 'seimei'], bn: ['dream', 'seimei'], es: ['dream', 'seimei'], mr: ['dream', 'seimei'], ta: ['dream', 'seimei'], fr: ['dream', 'seimei'], pt: ['dream', 'seimei'] };
+  var NO_QTAROT = { en: true, zh: true, hi: true, ru: true, bn: true, es: true, mr: true, ta: true, fr: true, pt: true };
   var QTAROT_MODES = ['ask', 'animal'];
   var t = I.t;
 
@@ -72,7 +72,9 @@
     if (!p) return '';
     var name = t('ui.period_' + p.kind);
     var a, b;
-    if (p.scale === 'halfday') { a = fmtDateTime(p.start, p.tz); b = I.formatDate(p.end, { hour: 'numeric', minute: '2-digit' }, p.tz); }
+    if (p.scale === 'halfday') { a = fmtDateTime(p.start, p.tz); b = I.formatDate(p.end, { hour: 'numeric', minute: '2-digit' }, p.tz);
+      /* スペイン語・ポルトガル語は「… a las 3:38 a 15:38」と重ならないように「…, de 3:38 a 15:38」と書く(0.16.0) */
+      if (/^(es|pt)$/.test(I.lang())) a = a.replace(/,? (a las?|às) (?=\d)/, ', de '); }
     else if (p.scale === 'day') { a = fmtDate(p.start, p.tz, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }); b = null; }
     else if (p.scale === 'decade' || p.scale === 'life') { a = I.formatDate(p.start, { year: 'numeric' }, p.tz); b = I.formatDate(p.end - 1, { year: 'numeric' }, p.tz); }
     else { a = fmtDate(p.start, p.tz); b = fmtDate(p.end - 1, p.tz); }
@@ -443,7 +445,7 @@
     var code = pickLang();
     return I.use(code, ['ui', 'koyomi']).then(function () {
       /* 中国語は zh-CN と書く(端末がこの印で簡体字の字形のフォントを選ぶ。CSS は :lang(zh) で当てる) */
-      document.documentElement.lang = I.lang() === 'zh' ? 'zh-CN' : I.lang();
+      document.documentElement.lang = I.lang() === 'zh' ? 'zh-CN' : I.lang() === 'pt' ? 'pt-BR' : I.lang();
       document.title = t('ui.appName');
       shell();
       route();

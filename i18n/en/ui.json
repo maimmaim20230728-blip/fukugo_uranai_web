@@ -166,7 +166,7 @@
  "deleteOneSure": "Delete",
  "settingsHeading": "Settings",
  "sLang": "Language",
- "sLangNote": "Japanese, English, Chinese, Hindi, Russian, Bengali, Spanish, Marathi, Tamil, and French are ready now. Other languages are on the way.",
+ "sLangNote": "Japanese, English, Chinese, Hindi, Russian, Bengali, Spanish, Marathi, Tamil, French, and Portuguese are ready now. Other languages are on the way.",
  "langOnlyJa": "This reading is in Japanese only for now. To read it, set Language to Japanese in Settings.",
  "notReady": "(coming)",
  "sLength": "Reading length",
