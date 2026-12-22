@@ -100,3 +100,29 @@
 html[lang="en"] .sk-name { font-size: 1.75rem; letter-spacing: 0.02em; }
 html[lang="en"] .sk-card-star { font-size: 1.5rem; letter-spacing: 0.02em; }
 html[lang="en"] .sk-suf { display: inline-block; white-space: nowrap; }
+
+/* 日本語と中国語のほか(0.14.0): 宿の名前や関係の名前が1字でなく語になるので、語の途中で折れない大きさにし、「宿」にあたる語はひとまとまりで送る。
+   カレンダーは狭い画面で枠の内側いっぱいまで広げる。日本語と中国語の見た目は変えない。
+   (タミル語の決まりは :lang(ta) を2回書いて、上の決まりより強くしている) */
+html:not(:lang(ja)):not(:lang(zh)) .sk-name { font-size: 1.5rem; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-two .sk-name { font-size: 1.0625rem; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-two .sk-plate { padding-left: 5px; padding-right: 5px; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-card { min-width: 170px; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-card-star { font-size: 1.5rem; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-suf { display: inline-block; margin-left: 3px; margin-right: 3px; white-space: nowrap; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-rn { font-size: 12px; }
+html:not(:lang(ja)):not(:lang(zh)) .sk-row-name { width: 5.6em; padding-right: 4px; font-size: 0.8125rem; }
+html:lang(ta):lang(ta) .sk-name { font-size: 1.125rem; }
+html:lang(ta):lang(ta) .sk-two .sk-name { font-size: 0.875rem; }
+html:lang(ta):lang(ta) .sk-card-star { font-size: 1.25rem; }
+html:lang(ta):lang(ta) .sk-suf { font-size: 0.8125rem; }
+html:lang(ta):lang(ta) .sk-rn { font-size: 11px; }
+@media (max-width: 430px) {
+  html:not(:lang(ja)):not(:lang(zh)) .sk-cal { margin-left: -14px; margin-right: -14px; }
+  html:not(:lang(ja)):not(:lang(zh)) .sk-cell { padding-left: 0; padding-right: 0; }
+  html:not(:lang(ja)):not(:lang(zh)) .sk-n { font-size: 0.5625rem; }
+  html:lang(ta):lang(ta) .sk-wd { font-size: 0.625rem; }
+}
+@media (max-width: 350px) {
+  html:lang(ta):lang(ta) .sk-n { font-size: 0.5rem; }
+}

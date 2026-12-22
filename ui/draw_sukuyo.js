@@ -45,20 +45,25 @@
   /* 二十七宿の輪(SVG)。a は本命宿の番号、b はお相手(あれば) */
   function ringSvg(d, T) {
     var pairMode = !!d.b, cx = 160, cy = 160, R1 = 138, R2 = 104, a = d.a.star, b = d.b ? d.b.star : -1, i;
+    /* 関係の名前が1字でない言語(日本語と中国語のほか)は、横に並べると重なるので、輪の中心へ向けて放射状に置く */
+    var word = !!sufSep(T);
+    if (word) R2 = 118;
     var pos = function (r, k) { var th = -Math.PI / 2 + k * 2 * Math.PI / 27; return { x: cx + r * Math.cos(th), y: cy + r * Math.sin(th) }; };
     var s = '<svg class="sk-ring" viewBox="0 0 320 320" aria-hidden="true" focusable="false">' +
-      '<circle class="sk-circ" cx="' + cx + '" cy="' + cy + '" r="122"/><circle class="sk-circ sk-circ-in" cx="' + cx + '" cy="' + cy + '" r="86"/>';
+      '<circle class="sk-circ" cx="' + cx + '" cy="' + cy + '" r="122"/><circle class="sk-circ sk-circ-in" cx="' + cx + '" cy="' + cy + '" r="' + (word ? 54 : 86) + '"/>';
     if (b >= 0 && b !== a) {
       var pa = pos(R1, a), pb = pos(R1, b);
       s += '<line class="sk-chord" x1="' + f1(pa.x) + '" y1="' + f1(pa.y) + '" x2="' + f1(pb.x) + '" y2="' + f1(pb.y) + '"/>';
     }
     for (i = 0; i < 27; i++) {
       var o = pos(R1, i), n = pos(R2, i), rel = d.ring[i];
+      var deg = -90 + i * 360 / 27, left = deg > 90;   // 左半分は読めるように半回転する
       if (i === a && i === b) s += '<circle class="sk-mark sk-mark-ab" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
       else if (i === a) s += '<circle class="sk-mark sk-mark-a" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
       else if (i === b) s += '<circle class="sk-mark sk-mark-b" cx="' + f1(o.x) + '" cy="' + f1(o.y) + '" r="14"/>';
       s += '<text class="sk-sn' + (i === a ? ' sk-sn-a' : i === b ? ' sk-sn-b' : '') + '" x="' + f1(o.x) + '" y="' + f1(o.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(i, T)) + '</text>' +
-        '<text class="sk-rn ' + (pairMode ? neutralCls(rel) : relCls(rel)) + '" x="' + f1(n.x) + '" y="' + f1(n.y) + '" dy="0.35em" text-anchor="middle">' + T.esc(T.t(K + 'lab.rn_' + rel)) + '</text>';
+        '<text class="sk-rn ' + (pairMode ? neutralCls(rel) : relCls(rel)) + '" x="' + f1(n.x) + '" y="' + f1(n.y) + '" dy="0.35em" text-anchor="' + (word ? (left ? 'start' : 'end') : 'middle') + '"' +
+        (word ? ' transform="rotate(' + f1(left ? deg - 180 : deg) + ' ' + f1(n.x) + ' ' + f1(n.y) + ')"' : '') + '>' + T.esc(T.t(K + 'lab.rn_' + rel)) + '</text>';
     }
     s += '<text class="sk-center" x="' + cx + '" y="' + cy + '" dy="0.35em" text-anchor="middle">' + T.esc(glyph(a, T)) + '</text>';
     return s + '</svg>';

@@ -39,6 +39,15 @@
 .aw-table th { color: var(--text-dim); font-weight: normal; text-align: left; font-size: 0.75rem; padding: 2px 6px; border-bottom: 1px solid var(--panel-edge); }
 .aw-table td { padding: 4px 6px; border-bottom: 1px solid rgba(217, 183, 108, 0.18); vertical-align: top; }
 .aw-table tr:last-child td { border-bottom: 0; }
+/* 天体の表(0.14.0): 天体と星座の名前が長い言語は、狭い画面で表が枠からはみ出していたので、字と余白を少し詰める。日本語の見た目は変えない */
+@media (max-width: 430px) {
+  html[lang="en"] .aw-table th, html:lang(es) .aw-table th, html:lang(ru) .aw-table th, html:lang(ta) .aw-table th { font-size: 0.6875rem; padding-left: 3px; padding-right: 3px; }
+  html[lang="en"] .aw-table td, html:lang(es) .aw-table td, html:lang(ru) .aw-table td, html:lang(ta) .aw-table td { font-size: 0.75rem; padding-left: 3px; padding-right: 3px; }
+}
+@media (max-width: 350px) {
+  html:lang(ta) .aw-table th { font-size: 0.625rem; padding-left: 2px; padding-right: 2px; }
+  html:lang(ta) .aw-table td { font-size: 0.6875rem; padding-left: 2px; padding-right: 2px; }
+}
 .aw-glyph { display: inline-block; width: 20px; color: var(--gold); text-align: center; margin-right: 4px; font-family: var(--serif); }
 .aw-num { white-space: nowrap; }
 .aw-retro { font-size: 0.6875rem; color: var(--gold); border: 1px solid rgba(217, 183, 108, 0.5); border-radius: 3px; padding: 0 4px; margin-left: 4px; }

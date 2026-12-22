@@ -1,12 +1,12 @@
 /* そよぎ式・複合占い service worker(自動生成: tools/make_sw.js。手で直さない)
-   ・アプリの本体 158 個(9.25 MB)は、install で端末に全部置く。2回目からは通信なしで動く。
-   ・言語の文(LANGFILES。8 言語・全部で 28.70 MB)は、使っている言語のぶんだけ置く。画面が {type:'lang', code} を送ると、その言語を足して {type:'lang', code, ok} を返す。
+   ・アプリの本体 158 個(9.27 MB)は、install で端末に全部置く。2回目からは通信なしで動く。
+   ・言語の文(LANGFILES。9 言語・全部で 33.51 MB)は、使っている言語のぶんだけ置く。画面が {type:'lang', code} を送ると、その言語を足して {type:'lang', code, ok} を返す。
      更新のときは、古い置き場に置いてあった言語を新しい置き場に引きつぐ(使っていた言語はネットなしで使えるまま)。
      置き場に無い i18n/ のファイルをネットから取れたときは、その場で置き場に足す。
    ・入力したものは扱わない。外のアドレスには一切つながない(同じ場所のファイルだけ)。
    ・新しい版は、準備ができても使っている途中では入れかえない(待機のまま)。入れかわるのは、開き直したときか、画面の「いま開き直す」を押したとき(画面が 'skipWaiting' を送る)。 */
 'use strict';
-var CACHE = 'fukugo-0.13.2-02e60c1b7b';
+var CACHE = 'fukugo-0.14.0-fb2d533bff';
 var FILES = ["./",
   "index.html",
   "assets/icons/apple-touch-icon.png",
@@ -174,6 +174,7 @@ var LANGFILES = {
   "ja": ["i18n/ja/astrology.json","i18n/ja/blood.json","i18n/ja/combo.json","i18n/ja/dream.json","i18n/ja/iching.json","i18n/ja/koyomi.json","i18n/ja/qtarot.json","i18n/ja/rokuyo.json","i18n/ja/seimei.json","i18n/ja/shichu.json","i18n/ja/sukuyo.json","i18n/ja/tarot.json","i18n/ja/ui.json"],
   "mr": ["i18n/mr/astrology.json","i18n/mr/blood.json","i18n/mr/combo.json","i18n/mr/iching.json","i18n/mr/koyomi.json","i18n/mr/rokuyo.json","i18n/mr/shichu.json","i18n/mr/sukuyo.json","i18n/mr/tarot.json","i18n/mr/ui.json"],
   "ru": ["i18n/ru/astrology.json","i18n/ru/blood.json","i18n/ru/combo.json","i18n/ru/iching.json","i18n/ru/koyomi.json","i18n/ru/rokuyo.json","i18n/ru/shichu.json","i18n/ru/sukuyo.json","i18n/ru/tarot.json","i18n/ru/ui.json"],
+  "ta": ["i18n/ta/astrology.json","i18n/ta/blood.json","i18n/ta/combo.json","i18n/ta/iching.json","i18n/ta/koyomi.json","i18n/ta/rokuyo.json","i18n/ta/shichu.json","i18n/ta/sukuyo.json","i18n/ta/tarot.json","i18n/ta/ui.json"],
   "zh": ["i18n/zh/astrology.json","i18n/zh/blood.json","i18n/zh/combo.json","i18n/zh/iching.json","i18n/zh/koyomi.json","i18n/zh/rokuyo.json","i18n/zh/shichu.json","i18n/zh/sukuyo.json","i18n/zh/tarot.json","i18n/zh/ui.json"]
 };
 /* 言語 code の文のうち、置き場に無いものだけを足す。足せたら true(知らない言語は false) */
